@@ -2,6 +2,14 @@
 
 The engine is the game's referee. It takes the player's transactions and returns a complete, deterministic `EvalResult`: risk score, triggered rules with evidence, outcome, and audit result. It has no React, no network and no randomness, so it runs and tests without the frontend or the AI.
 
+## Reading order (about 10 minutes)
+
+1. **`src/lib/types.ts`**: what goes in (`StepDraft` → `TxStep`) and what comes out (`EvalResult`). Every other file follows from this one.
+2. **`src/lib/rules.ts`**: how the Watcher catches you. Three small pure functions; each returns one `TriggeredRule` or `null`.
+3. **`src/lib/validation.ts`**: `simulate` replays steps like a ledger (budget, fees, ticks) and `appendStep` adds a move only if it's legal.
+4. **`src/lib/evaluateRound.ts`**: 60 lines that combine the rules, the score and the audit into one result.
+5. **`src/lib/levels.ts`**, then **`tests/levels.test.ts`**: each level's numbers, and the proof that each one is winnable.
+
 ## How it connects
 
 ```
