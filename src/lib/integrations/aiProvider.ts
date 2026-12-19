@@ -55,8 +55,12 @@ export async function generateText(prompt: string, timeoutMs: number): Promise<s
       }
       return parsed.description;
     }
-    if (FAILED.has(order?.fulfillment_status)) throw new ProviderError("order_failed");
-    await sleep(700);
+    if (FAILED.has(order?.fulfillment_status)) {
+      const code = order?.rejection?.reason_code ?? order?.fulfillment_status;
+      const msg = order?.rejection?.message ?? "";
+      throw new ProviderError(`order_${code}${msg ? `: ${msg}` : ""}`);
+    }
+    await sleep(Math.min(500, left()));
   }
   throw new ProviderError("timeout");
 }
