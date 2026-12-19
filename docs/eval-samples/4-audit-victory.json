@@ -1,0 +1,108 @@
+{
+  "levelId": "selective-audit",
+  "outcome": "victory",
+  "riskScore": 25,
+  "maxRisk": 35,
+  "triggeredRules": [
+    {
+      "ruleId": "TIMING_WINDOW",
+      "points": 25,
+      "txIds": [
+        "tx-1",
+        "tx-2",
+        "tx-3",
+        "tx-4"
+      ],
+      "links": [
+        {
+          "from": "tx-1",
+          "to": "tx-3",
+          "detail": "tx-3 left the pool 2 ticks after deposit tx-1 (window ≤ 3)."
+        },
+        {
+          "from": "tx-2",
+          "to": "tx-3",
+          "detail": "tx-3 left the pool 1 tick after deposit tx-2 (window ≤ 3)."
+        },
+        {
+          "from": "tx-1",
+          "to": "tx-4",
+          "detail": "tx-4 left the pool 3 ticks after deposit tx-1 (window ≤ 3)."
+        },
+        {
+          "from": "tx-2",
+          "to": "tx-4",
+          "detail": "tx-4 left the pool 2 ticks after deposit tx-2 (window ≤ 3)."
+        }
+      ],
+      "evidence": [
+        "tx-3 left the pool 2 ticks after deposit tx-1 (window ≤ 3).",
+        "tx-3 left the pool 1 tick after deposit tx-2 (window ≤ 3).",
+        "tx-4 left the pool 3 ticks after deposit tx-1 (window ≤ 3).",
+        "tx-4 left the pool 2 ticks after deposit tx-2 (window ≤ 3)."
+      ],
+      "reason": "A withdrawal followed a deposit within 3 ticks."
+    }
+  ],
+  "observed": [
+    {
+      "txId": "tx-1",
+      "tick": 0,
+      "kind": "shield",
+      "amount": 45,
+      "address": "t1-audit-source"
+    },
+    {
+      "txId": "tx-2",
+      "tick": 1,
+      "kind": "shield",
+      "amount": 53,
+      "address": "t1-audit-source"
+    },
+    {
+      "txId": "tx-3",
+      "tick": 2,
+      "kind": "unshield",
+      "amount": 40,
+      "address": "t1-supplier"
+    },
+    {
+      "txId": "tx-4",
+      "tick": 3,
+      "kind": "unshield",
+      "amount": 49,
+      "address": "t1-fresh-1"
+    }
+  ],
+  "audit": {
+    "payeeAddress": "t1-supplier",
+    "requiredAmount": 40,
+    "disclosedAccounts": [
+      "business"
+    ],
+    "disclosedTxIds": [
+      "tx-1",
+      "tx-3"
+    ],
+    "provenAmount": 40,
+    "overDisclosedTxIds": [],
+    "passed": true
+  },
+  "failureReasons": [],
+  "validationError": null,
+  "state": {
+    "tick": 4,
+    "ticksLeft": 6,
+    "budget": 0,
+    "shielded": {
+      "personal": 3,
+      "business": 4
+    },
+    "delivered": 49,
+    "paidToPayee": 40,
+    "feesPaid": 4,
+    "disclosedAccounts": [
+      "business"
+    ]
+  }
+}

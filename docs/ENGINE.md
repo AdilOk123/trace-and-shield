@@ -27,7 +27,7 @@ Player clicks ──► appendStep(steps, draft, level) ──► TxStep[]  (val
 | `simulate(steps, level).state` from `@/lib/validation` | Live HUD: budget, shielded per account, delivered, tick, ticksLeft, fees. |
 | `evaluateRound(steps, level)` from `@/lib/evaluateRound` | Full result. Pure and cheap, so it can run after every step for the live gauge. |
 | `RISK_DISCLAIMER` from `@/lib/scoring` | Show it next to the risk gauge. |
-| `MOCK_CAUGHT`, `MOCK_VICTORY`, `MOCK_AUDIT_VICTORY`, `ROUTES` from `@/lib/fixtures` | Real engine output, for mocks and the demo. `docs/sample-eval-result.json` is `MOCK_CAUGHT` as JSON, for curl. |
+| `MOCK_CAUGHT`, `MOCK_VICTORY`, `MOCK_AUDIT_VICTORY`, `ROUTES` from `@/lib/fixtures` | Real engine output, for mocks and the demo. `docs/eval-samples/*.json` are five real results (caught, victory, timing edge, audit pass, over-disclosure), for curl. |
 
 ```ts
 const [steps, setSteps] = useState<TxStep[]>([]);

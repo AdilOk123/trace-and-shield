@@ -1,0 +1,96 @@
+{
+  "levelId": "selective-audit",
+  "outcome": "failure",
+  "riskScore": 25,
+  "maxRisk": 35,
+  "triggeredRules": [
+    {
+      "ruleId": "TIMING_WINDOW",
+      "points": 25,
+      "txIds": [
+        "tx-1",
+        "tx-2",
+        "tx-3"
+      ],
+      "links": [
+        {
+          "from": "tx-1",
+          "to": "tx-2",
+          "detail": "tx-2 left the pool 1 tick after deposit tx-1 (window ≤ 3)."
+        },
+        {
+          "from": "tx-1",
+          "to": "tx-3",
+          "detail": "tx-3 left the pool 2 ticks after deposit tx-1 (window ≤ 3)."
+        }
+      ],
+      "evidence": [
+        "tx-2 left the pool 1 tick after deposit tx-1 (window ≤ 3).",
+        "tx-3 left the pool 2 ticks after deposit tx-1 (window ≤ 3)."
+      ],
+      "reason": "A withdrawal followed a deposit within 3 ticks."
+    }
+  ],
+  "observed": [
+    {
+      "txId": "tx-1",
+      "tick": 0,
+      "kind": "shield",
+      "amount": 99,
+      "address": "t1-audit-source"
+    },
+    {
+      "txId": "tx-2",
+      "tick": 1,
+      "kind": "unshield",
+      "amount": 40,
+      "address": "t1-supplier"
+    },
+    {
+      "txId": "tx-3",
+      "tick": 2,
+      "kind": "unshield",
+      "amount": 57,
+      "address": "t1-fresh-1"
+    }
+  ],
+  "audit": {
+    "payeeAddress": "t1-supplier",
+    "requiredAmount": 40,
+    "disclosedAccounts": [
+      "personal"
+    ],
+    "disclosedTxIds": [
+      "tx-1",
+      "tx-2",
+      "tx-3"
+    ],
+    "provenAmount": 40,
+    "overDisclosedTxIds": [
+      "tx-3"
+    ],
+    "passed": false
+  },
+  "failureReasons": [
+    {
+      "code": "OVER_DISCLOSURE",
+      "message": "The viewing key also revealed private withdrawals: tx-3."
+    }
+  ],
+  "validationError": null,
+  "state": {
+    "tick": 3,
+    "ticksLeft": 7,
+    "budget": 0,
+    "shielded": {
+      "personal": 0,
+      "business": 0
+    },
+    "delivered": 57,
+    "paidToPayee": 40,
+    "feesPaid": 3,
+    "disclosedAccounts": [
+      "personal"
+    ]
+  }
+}

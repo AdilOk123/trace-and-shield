@@ -1,0 +1,70 @@
+{
+  "levelId": "timing-trap",
+  "outcome": "failure",
+  "riskScore": 25,
+  "maxRisk": 20,
+  "triggeredRules": [
+    {
+      "ruleId": "TIMING_WINDOW",
+      "points": 25,
+      "txIds": [
+        "tx-1",
+        "tx-3"
+      ],
+      "links": [
+        {
+          "from": "tx-1",
+          "to": "tx-3",
+          "detail": "tx-3 left the pool 4 ticks after deposit tx-1 (window ≤ 4)."
+        }
+      ],
+      "evidence": [
+        "tx-3 left the pool 4 ticks after deposit tx-1 (window ≤ 4)."
+      ],
+      "reason": "A withdrawal followed a deposit within 4 ticks."
+    }
+  ],
+  "observed": [
+    {
+      "txId": "tx-1",
+      "tick": 0,
+      "kind": "shield",
+      "amount": 98,
+      "address": "t1-timing-source"
+    },
+    {
+      "txId": "tx-3",
+      "tick": 4,
+      "kind": "unshield",
+      "amount": 50,
+      "address": "t1-fresh-1"
+    },
+    {
+      "txId": "tx-4",
+      "tick": 5,
+      "kind": "unshield",
+      "amount": 44,
+      "address": "t1-fresh-2"
+    }
+  ],
+  "audit": null,
+  "failureReasons": [
+    {
+      "code": "RISK_TOO_HIGH",
+      "message": "Risk 25 is above the limit of 20."
+    }
+  ],
+  "validationError": null,
+  "state": {
+    "tick": 6,
+    "ticksLeft": 2,
+    "budget": 0,
+    "shielded": {
+      "main": 0
+    },
+    "delivered": 94,
+    "paidToPayee": 0,
+    "feesPaid": 6,
+    "disclosedAccounts": []
+  }
+}
