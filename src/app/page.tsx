@@ -172,7 +172,7 @@ export default function Home() {
         <div className="objective-progress" aria-label={`${liveState.delivered} of ${level.targetPayout} units delivered`}>
           <div style={{ width: `${Math.min(100, (liveState.delivered / level.targetPayout) * 100)}%` }} />
         </div>
-        <p role="status" aria-live="polite">{notice}</p>
+        <p key={notice} role="status" aria-live="polite">{notice}</p>
       </section>
 
       {liveState.delivered >= level.targetPayout ||

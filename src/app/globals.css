@@ -23,6 +23,90 @@ button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 .game-shell { min-height: 100vh; display: flex; flex-direction: column; }
 
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes enter-scale {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-ring {
+  0%, 100% { opacity: .45; transform: scale(.85); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+@keyframes trace-flow {
+  0% { background-position: 0 0; }
+  100% { background-position: 28px 0; }
+}
+
+.starter-copy { animation: enter-up .55s cubic-bezier(.22,.8,.28,1) both; }
+.starter-visual { animation: enter-scale .65s .08s cubic-bezier(.22,.8,.28,1) both; }
+.mission-card { transition: border-color .25s ease, transform .25s ease, background .25s ease; }
+.mission-card:hover { transform: translateY(-2px); border-color: rgba(101,223,173,.7); }
+.begin-button { transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease; }
+.begin-button:active { transform: translateY(1px); }
+.system-status span, .starter-footer i { animation: pulse-ring 2.4s ease-in-out infinite; }
+.trace-a, .trace-b {
+  background-size: 28px 1px;
+  animation: trace-flow 1.8s linear infinite;
+}
+.node-pulse { animation: pulse-ring 2s ease-in-out infinite; }
+.pulse-b { animation-delay: -.9s; }
+
+.game-shell { animation: enter-up .38s cubic-bezier(.22,.8,.28,1) both; }
+.topbar { animation: enter-up .32s ease-out both; }
+.objective-bar { animation: enter-up .38s .04s ease-out both; }
+.objective-progress div,
+.destination-meter div,
+.risk-track div { transition: width .55s cubic-bezier(.22,.8,.28,1), background-color .25s ease; }
+.objective-bar p {
+  transition: opacity .18s ease, transform .18s ease;
+  animation: enter-up .22s ease-out;
+}
+
+.game-hud { animation: enter-up .42s .06s ease-out both; }
+.board-column { animation: enter-scale .42s .08s cubic-bezier(.22,.8,.28,1) both; }
+.lane { transition: background-color .25s ease, border-color .25s ease; }
+.lane-total strong,
+.hud-stats strong,
+.lane-target,
+.risk-label strong { transition: color .25s ease; }
+
+.hud-actions button,
+.split-row button,
+.amount-row button,
+.audit-toggle,
+.result-actions button {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease;
+}
+.hud-actions button:not(:disabled):active,
+.split-row button:active,
+.amount-row button:active,
+.audit-toggle:active,
+.result-actions button:active { transform: translateY(1px) scale(.985); }
+
+.fund-chip,
+.tx-chip {
+  animation: enter-up .28s cubic-bezier(.22,.8,.28,1) both;
+  transition: border-color .25s ease, background-color .25s ease, transform .25s ease;
+}
+.tx-chip:hover { transform: translateX(2px); border-color: rgba(101,223,173,.55); }
+.log-row { animation: enter-up .24s ease-out both; }
+.log-dot { transition: background-color .25s ease, box-shadow .25s ease; }
+
+.audit-panel { animation: enter-scale .32s cubic-bezier(.22,.8,.28,1) both; }
+.evidence-card { animation: enter-up .3s cubic-bezier(.22,.8,.28,1) both; }
+.evidence-card:nth-child(2) { animation-delay: .06s; }
+.evidence-card:nth-child(3) { animation-delay: .12s; }
+.evidence-card:nth-child(4) { animation-delay: .18s; }
+
+.result-screen { animation: enter-scale .42s cubic-bezier(.22,.8,.28,1) both; }
+.watcher-narration { animation: enter-up .32s .12s ease-out both; }
+
 .starter-shell {
   min-height: 100vh;
   display: grid;
@@ -490,6 +574,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   text-align: left;
   font-size: 10px;
   line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
 }
 
 @media (max-width: 900px) {
