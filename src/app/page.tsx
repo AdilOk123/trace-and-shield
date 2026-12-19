@@ -1,69 +1,227 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+import GameBoard from "@/components/GameBoard";
+import GameHUD from "@/components/GameHUD";
+import TransactionLog from "@/components/TransactionLog";
+import AuditMode from "@/components/AuditMode";
+import VictoryScreen from "@/components/VictoryScreen";
+import FailureScreen from "@/components/FailureScreen";
+import type { TxStep } from "@/lib/types";
+import { appendStep, simulate } from "@/lib/validation";
+import { evaluateRound } from "@/lib/evaluateRound";
+import { freshAddress, LEVELS } from "@/lib/levels";
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+  const level = LEVELS[0];
+  const [steps, setSteps] = useState<TxStep[]>([]);
+  const [amount, setAmount] = useState(20);
+  const [split, setSplit] = useState(1);
+  const [addressIndex, setAddressIndex] = useState(1);
+  const [audit, setAudit] = useState(false);
+  const [notice, setNotice] = useState("Choose an action to begin.");
+  const [started, setStarted] = useState(false);
+
+  const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
+  const liveState = useMemo(() => simulate(steps, level).state, [steps, level]);
+
+  function addStep(draft: Parameters<typeof appendStep>[1]) {
+    const next = appendStep(steps, draft, level);
+    if (next.ok) {
+      setSteps(next.steps);
+      setNotice(draft.kind === "wait"
+        ? `Waited ${"ticks" in draft ? draft.ticks : 0} tick(s).`
+        : draft.kind === "unshield"
+          ? `Withdrawing ${draft.amount} units to ${draft.address}.`
+          : "Move applied.");
+    } else {
+      setNotice(next.error.message);
+    }
+  }
+
+  function shield() {
+    const parts = Array.from({ length: split }, (_, index) =>
+      ({ kind: "shield", amount: Math.floor(amount / split) }) as const,
+    );
+    let nextSteps = steps;
+    for (const draft of parts) {
+      const next = appendStep(nextSteps, draft, level);
+      if (!next.ok) {
+        setNotice(next.error.message);
+        break;
+      }
+      nextSteps = next.steps;
+    }
+    if (nextSteps !== steps) {
+      setSteps(nextSteps);
+      setNotice(`Shielded ${split} split payment(s).`);
+    }
+  }
+
+  function unshield() {
+    addStep({ kind: "unshield", amount, address: freshAddress(addressIndex) });
+  }
+
+  function wait(ticks: number) {
+    addStep({ kind: "wait", ticks });
+  }
+
+  function rotate() {
+    setAddressIndex((value) => value + 1);
+    setNotice(`Destination rotated to ${freshAddress(addressIndex + 1)}.`);
+  }
+
+  function retry() {
+    setSteps([]);
+    setAddressIndex(1);
+    setAudit(false);
+    setNotice("Round reset. Choose an action to begin.");
+  }
+
+  if (!started) {
+    return (
+      <main className="starter-shell">
+        <header className="starter-header">
+          <div className="brand">
+            <span className="brand-mark">T/S</span>
+            <div><strong>Trace <i>&</i> Shield</strong><small>Routing protocol</small></div>
+          </div>
+          <div className="system-status"><span /> System ready</div>
+        </header>
+
+        <section className="starter-grid">
+          <div className="starter-copy">
+            <div className="eyebrow"><span>01</span> Training corridor</div>
+            <h1>Move beyond<br /><em>the obvious trace.</em></h1>
+            <p className="starter-lead">
+              Route funds through the shielded pool without leaving a correlation the Watcher can resolve.
+            </p>
+
+            <div className="mission-card">
+              <div className="mission-heading">
+                <div>
+                  <span>Current level</span>
+                  <h2>{level.name}</h2>
+                </div>
+                <b>1 / 3</b>
+              </div>
+              <p>{level.briefing}</p>
+              <div className="mission-stats">
+                <div><span>Budget</span><strong>{level.startingBudget}</strong></div>
+                <div><span>Target</span><strong>{level.targetPayout}</strong></div>
+                <div><span>Risk limit</span><strong>{level.maxRisk}%</strong></div>
+                <div><span>Tick limit</span><strong>{level.tickLimit}</strong></div>
+              </div>
+            </div>
+
+            <button className="begin-button" onClick={() => setStarted(true)}>
+              <span>Begin level</span>
+              <b>→</b>
+            </button>
+          </div>
+
+          <aside className="starter-visual" aria-label="Routing system preview">
+            <div className="visual-grid">
+              <div className="orbit orbit-outer" />
+              <div className="orbit orbit-inner" />
+              <div className="source-node"><span>01</span><b>Source</b></div>
+              <div className="shield-node"><span>02</span><b>Shield</b></div>
+              <div className="destination-node"><span>03</span><b>Destination</b></div>
+              <div className="trace-line trace-a" />
+              <div className="trace-line trace-b" />
+              <div className="node-pulse pulse-a" />
+              <div className="node-pulse pulse-b" />
+            </div>
+            <div className="watcher-card">
+              <span className="watcher-icon">!</span>
+              <div>
+                <small>The Watcher</small>
+                <strong>Correlations, not proof</strong>
+              </div>
+              <p>The risk gauge is a heuristic score based only on public transaction signals.</p>
+            </div>
+          </aside>
+        </section>
+
+        <footer className="starter-footer">
+          <span>Trace & Shield protocol</span>
+          <div><i /> Forensic simulation</div>
+        </footer>
       </main>
-    </div>
+    );
+  }
+
+  return (
+    <main className="game-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">T/S</span>
+          <div><strong>Trace <i>&</i> Shield</strong><small>Routing protocol</small></div>
+        </div>
+        <div className="level-meta"><span>Level 01</span><b>{level.name}</b></div>
+        <button className="audit-toggle" onClick={() => setAudit((value) => !value)}>
+          {audit ? "Return to player view" : "See How I Caught You"}
+        </button>
+      </header>
+
+      <section className="objective-bar" aria-label="Round status">
+        <div>
+          <span>Objective</span>
+          <strong>Deliver {level.targetPayout} units</strong>
+        </div>
+        <div className="objective-progress" aria-label={`${liveState.delivered} of ${level.targetPayout} units delivered`}>
+          <div style={{ width: `${Math.min(100, (liveState.delivered / level.targetPayout) * 100)}%` }} />
+        </div>
+        <p role="status" aria-live="polite">{notice}</p>
+      </section>
+
+      {liveState.delivered >= level.targetPayout ||
+      result.riskScore > level.maxRisk ||
+      liveState.ticksLeft <= 0 ||
+      result.validationError !== null ? (
+        result.outcome === "victory" ? (
+          <VictoryScreen onRetry={retry} onAudit={() => setAudit(true)} evidence={result.triggeredRules} result={result} />
+        ) : (
+          <FailureScreen onRetry={retry} onAudit={() => setAudit(true)} evidence={result.triggeredRules} result={result} />
+        )
+      ) : (
+        <div className="game-layout">
+          {audit ? (
+            <AuditMode evidence={result.triggeredRules} observed={result.observed} onClose={() => setAudit(false)} />
+          ) : (
+            <GameHUD
+              amount={amount}
+              onAmount={setAmount}
+              split={split}
+              onSplit={setSplit}
+              onShield={shield}
+              onUnshield={unshield}
+              onWait={wait}
+              onRotate={rotate}
+              budget={liveState.budget}
+              pool={Object.values(liveState.shielded).reduce((sum, value) => sum + value, 0)}
+              actions={steps.length}
+              tick={liveState.tick}
+              tickLimit={level.tickLimit}
+              risk={result.riskScore}
+              riskLimit={level.maxRisk}
+              disabled={false}
+              destinationAddress={freshAddress(addressIndex)}
+            />
+          )}
+          <div className="board-column">
+            <GameBoard
+              budget={liveState.budget}
+              pool={Object.values(liveState.shielded).reduce((sum, value) => sum + value, 0)}
+              destination={liveState.delivered}
+              target={level.targetPayout}
+              transactions={steps}
+              audit={audit}
+            />
+            <TransactionLog transactions={steps} />
+          </div>
+        </div>
+      )}
+    </main>
   );
 }
