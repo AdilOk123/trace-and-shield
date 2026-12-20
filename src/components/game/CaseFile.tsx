@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { explainFixes, senseChecks, type Check } from "@/lib/casefile";
+import { closeCalls, explainFixes, senseChecks, type Check } from "@/lib/casefile";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { RISK_DISCLAIMER } from "@/lib/scoring";
 import type { Solution } from "@/lib/solver";
@@ -16,7 +16,7 @@ interface Props {
   result: EvalResult;
   ghost: Solution | null;
   onClose: () => void;
-  onRetry: () => void;
+  onRetry?: () => void; // absent when reopened from the investigation terminal
 }
 
 type Part = "you" | "gap" | "ghost" | "end";
@@ -85,6 +85,7 @@ const REAL = [
 export default function CaseFile({ level, steps, result, ghost, onClose, onRetry }: Props) {
   const ghostSteps = useMemo(() => (ghost ? buildSteps(ghost.drafts, level).steps : []), [ghost, level]);
   const ghostBetter = !!ghost && (ghost.result.battle.rank !== result.battle.rank || ghost.result.battle.kept > result.battle.kept);
+  const close = useMemo(() => closeCalls(steps, result, level), [steps, result, level]);
   const [part, setPart] = useState<Part>("you");
   const [idx, setIdx] = useState(0);
   const [landed, setLanded] = useState(-1);
@@ -243,12 +244,26 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
                 <p>Which chest paid what, and every key you handed over{result.audit ? `: the auditor saw ${result.audit.disclosedTxIds.length} transactions.` : "."}</p>
               </div>
             </div>
+            {close.length > 0 && (
+              <div className="cf-close">
+                <p className="k uncertain">Close calls · not evidence</p>
+                <ul>
+                  {close.map((c) => (
+                    <li key={`${c.txId}-${c.sense}`}>
+                      <b>{SENSE[c.sense]}</b> {c.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <p className="disclaimer">{RISK_DISCLAIMER}</p>
           </section>
           <div className="verdict-actions">
-            <button className="act act-primary" onClick={onRetry}>
-              Try it the ghost&apos;s way
-            </button>
+            {onRetry && (
+              <button className="act act-primary" onClick={onRetry}>
+                Try it the ghost&apos;s way
+              </button>
+            )}
             <button
               className="act"
               onClick={() => {

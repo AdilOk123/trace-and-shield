@@ -1,3 +1,4 @@
+import type { Archetype, Case } from "@/lib/cases";
 import type { Adaptation } from "@/lib/dossier";
 import type { LevelConfig, Rank, RuleId } from "@/lib/types";
 import type { Camera } from "./City";
@@ -124,3 +125,29 @@ export const SENSE_HINT: Record<RuleId, string> = {
   AMOUNT_MATCH: "amount match",
   TIMING_WINDOW: "timing",
 };
+
+const CASE_THREAT: Record<Archetype, (l: LevelConfig) => string> = {
+  quiet: () => "A small sum. Small sums get careless.",
+  payroll: () => "Three doors, three chances for you to slip. I only need one.",
+  lasttrain: (l) => `The night ends at tick ${l.tickLimit}. My lamp burns for ${l.timingWindow}. Do the arithmetic.`,
+  audit: () => "An auditor will get one key. Hand over the wrong one and I read everything in it.",
+  thin: (l) => `Every move costs you ${l.fees.unshield}. Spend them all dodging me and you'll come up short.`,
+  glass: () => "A payment shown in public, and everything else hidden. Show one coin too many and I have the rest.",
+  watcher: () => "I tuned this one myself.",
+  operation: () => "Three bridges. Whatever you leave me on the first, I bring to the second.",
+};
+
+/** A case from the board: the client's brief, then him, then the terms in plain numbers. */
+export function caseIntro(c: Case): Shot[] {
+  const l = c.level;
+  const terms = [
+    `Lamp ${l.timingWindow} ticks · Scale ±${l.amountTolerance} · caught above ${l.maxRisk} · ${l.tickLimit} ticks of night.`,
+    ...(c.terms.doors ? [`Contract: at least ${c.terms.doors} different doors. Fewer and the client pays no fee.`] : []),
+  ].join(" ");
+  return [
+    { cam: CAM.wide, who: "narrator", title: `${c.id} · ${c.title}${c.stage ? ` · stage ${c.stage.n} of ${c.stage.of}` : ""}`, text: c.objective },
+    ...c.intel.map((text) => ({ cam: CAM.tower, who: c.archetype === "watcher" ? ("watcher" as const) : ("narrator" as const), text })),
+    { cam: CAM.eye, who: "watcher", spot: "eye", text: CASE_THREAT[c.archetype](l) },
+    { cam: c.terms.doors ? CAM.doors : CAM.wide, who: "narrator", spot: c.terms.doors ? "doors" : undefined, text: terms },
+  ];
+}

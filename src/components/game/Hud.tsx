@@ -1,5 +1,6 @@
 "use client";
 import { RULE_POINTS } from "@/lib/rules";
+import type { TermCheck } from "@/lib/cases";
 import type { EvalResult, LevelConfig, RuleId } from "@/lib/types";
 import { SENSE } from "./City";
 import { pct } from "./layout";
@@ -17,7 +18,7 @@ export interface Hit {
 
 const ORDER: RuleId[] = ["ADDRESS_REUSE", "AMOUNT_MATCH", "TIMING_WINDOW"];
 
-export default function Hud({ level, result, line, hits }: { level: LevelConfig; result: EvalResult; line: Line | null; hits: Hit[] }) {
+export default function Hud({ level, result, line, hits, terms = [] }: { level: LevelConfig; result: EvalResult; line: Line | null; hits: Hit[]; terms?: TermCheck[] }) {
   const risk = result.riskScore;
   const fired = new Set(result.triggeredRules.map((r) => r.ruleId));
   const ratio = risk / level.maxRisk;
@@ -65,6 +66,12 @@ export default function Hud({ level, result, line, hits }: { level: LevelConfig;
             </b>
           </div>
         )}
+        {terms.map((t) => (
+          <div key={t.name} title={t.label}>
+            <span>{t.name}</span>
+            <b className={t.met ? "met" : ""}>{t.value}</b>
+          </div>
+        ))}
       </div>
 
       {line && (

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { TermCheck } from "@/lib/cases";
 import type { EvalResult, LevelConfig } from "@/lib/types";
 import { FAIL_TITLE, PRAISE, RANK_TITLE } from "./lines";
 import type { Medal } from "./medals";
@@ -19,9 +20,10 @@ interface Props {
   medals?: Medal[]; // earned by this night
   share?: string; // the spoiler-free text line (resultLine)
   filed?: string[]; // what he added to his file on you tonight
+  contract?: { client: string; fee: number; fulfilled: boolean; terms: TermCheck[] }; // a case from the board
 }
 
-export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [], share, filed = [] }: Props) {
+export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [], share, filed = [], contract }: Props) {
   const b = result.battle;
   const win = result.outcome === "victory";
   const fail = result.failureReasons[0];
@@ -134,6 +136,15 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
               <dt>You keep</dt>
               <dd>{kept}</dd>
             </div>
+            {contract && (
+              <div className={contract.fulfilled ? "gain" : "loss"}>
+                <dt>
+                  {contract.fulfilled ? `Contract fee from ${contract.client}` : "Contract void, no fee"}
+                  {!contract.fulfilled && <small> {win ? contract.terms.filter((t) => !t.met).map((t) => t.detail).join(" · ") : "the night failed"}</small>}
+                </dt>
+                <dd>{contract.fulfilled ? `+${contract.fee}` : "0"}</dd>
+              </div>
+            )}
             <div className="earned">
               <dt>
                 Coins for your safehouse

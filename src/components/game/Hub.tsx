@@ -1,37 +1,50 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { ARCHETYPES, boardCase, type Case } from "@/lib/cases";
 import { habit } from "@/lib/dossier";
-import { evaluateRound } from "@/lib/evaluateRound";
-import { dailyJob, dayNumber, makeJob, type Job } from "@/lib/jobs";
+import { dailyJob, dayNumber } from "@/lib/jobs";
 import { LEVELS } from "@/lib/levels";
-import { buildSteps } from "@/lib/validation";
-import City from "./City";
-import { EYE, H as SCENE_H, W as SCENE_W } from "./layout";
+import type { EvalResult, LevelConfig } from "@/lib/types";
+import CaseBoard from "./CaseBoard";
+import CityMap, { type District } from "./CityMap";
+import { SENSE } from "./City";
+import { weatherOf } from "./layout";
 import { CATALOG } from "./Safehouse";
-import { dailyStreak, MEDALS } from "./medals";
+import { dailyStreak, longestStreak, MEDALS } from "./medals";
 import { setMuted, sfx } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
 
-const BACKDROP_LEVEL = LEVELS[0];
-const BACKDROP_STEPS = buildSteps([{ kind: "shield", amount: 60 }], BACKDROP_LEVEL).steps;
-const BACKDROP_RESULT = evaluateRound(BACKDROP_STEPS, BACKDROP_LEVEL);
-const HUB_CAM = { x: 800, y: 330, z: 1.08 };
-let coldOpenDone = false;
+let coldOpenDone = false; // the eye opens once per page load, not on every return to the city
 const noSubscribe = () => () => {};
 // Today's daily number on the client; null while prerendering, where there is no "today".
-const useDay = () => useSyncExternalStore(noSubscribe, () => dayNumber(Date.now()), () => null); // the cold open plays once per page load, not on every return to the hub
+const useDay = () => useSyncExternalStore(noSubscribe, () => dayNumber(Date.now()), () => null);
+
+export interface LastCase {
+  level: LevelConfig;
+  result: EvalResult;
+  closeCalls: number;
+}
 
 interface Props {
   onStory: (index: number) => void;
-  onJob: (job: Job) => void;
   onDaily: (day: number) => void;
+  onCase: (c: Case) => void;
   onSafehouse: () => void;
+  onReport: () => void;
+  last: LastCase | null;
 }
 
-export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
+const TABS: Array<{ id: District; name: string }> = [
+  { id: "river", name: "River" },
+  { id: "hq", name: "HQ" },
+  { id: "terminal", name: "Terminal" },
+  { id: "archive", name: "Archive" },
+  { id: "safehouse", name: "Safehouse" },
+];
+
+export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, last }: Props) {
   const save = useSave();
   const purse = balance(save);
-  const job = useMemo(() => makeJob(save.jobs + 1, save.dossier), [save.jobs, save.dossier]);
   const day = useDay();
   const daily = useMemo(() => (day === null ? null : dailyJob(day)), [day]);
   const dailyBest = daily ? save.best[daily.level.id] : undefined;
@@ -40,49 +53,42 @@ export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
     return !!b && b.rank !== "F";
   };
   const nextNight = LEVELS.findIndex((_, i) => !cleared(i));
-  const jobsOpen = cleared(0);
-  const d = save.dossier;
+  const boardOpen = cleared(0);
+  const { cases: done, op, jobs, dossier: d } = save;
+  const cases = useMemo(() => (boardOpen ? ARCHETYPES.map((a) => boardCase(a.id, { cases: done, op, jobs }, d)) : []), [boardOpen, done, op, jobs, d]);
   const gap = habit(d.gaps);
   const margin = habit(d.margins);
+  const habits = [
+    ...(gap !== null ? [`He expects you ${gap} ticks after the dive.`] : []),
+    ...(margin !== null ? [`He knows your amounts land ${margin} off the deposit.`] : []),
+  ];
 
-  const [cold] = useState(() => !coldOpenDone);
-  const [awake, setAwake] = useState(!cold);
+  // the save loads after the first render, so the default district follows it until you pick one
+  const [picked, setPicked] = useState<District | null>(null);
+  const district = picked ?? (boardOpen ? "hq" : "river");
+  const [awake, setAwake] = useState(coldOpenDone);
   useEffect(() => {
     coldOpenDone = true;
     if (awake) return;
-    const t = setTimeout(() => setAwake(true), 1300);
+    const t = setTimeout(() => setAwake(true), 1100);
     return () => clearTimeout(t);
   }, [awake]);
-
-  // His eye follows your cursor. CSS variables, so the city never re-renders on mouse moves.
-  const cityRef = useRef<HTMLDivElement>(null);
-  const onMove = (e: React.PointerEvent) => {
-    const el = cityRef.current;
-    const svg = el?.querySelector("svg");
-    if (!el || !svg) return;
-    const r = svg.getBoundingClientRect();
-    const sx = ((e.clientX - r.left) / r.width) * SCENE_W;
-    const sy = ((e.clientY - r.top) / r.height) * SCENE_H;
-    const x = (sx - (SCENE_W / 2 - HUB_CAM.x * HUB_CAM.z)) / HUB_CAM.z;
-    const y = (sy - (SCENE_H / 2 - HUB_CAM.y * HUB_CAM.z)) / HUB_CAM.z;
-    el.style.setProperty("--gx", `${Math.max(-13, Math.min(13, (x - EYE.x) / 40))}px`);
-    el.style.setProperty("--gy", `${Math.max(-4, Math.min(8, (y - EYE.y) / 45))}px`);
+  const go = (to: District) => {
+    if (to === district) return;
+    setPicked(to);
+    sfx.click();
   };
 
   const medals = MEDALS.filter((m) => m.has(save)).length;
-  return (
-    <main className={`hub ${cold ? "cold" : ""}`} onPointerMove={onMove}>
-      <div className="hub-city" aria-hidden ref={cityRef}>
-        <City level={BACKDROP_LEVEL} steps={BACKDROP_STEPS} result={BACKDROP_RESULT} built={2} quiet camera={HUB_CAM} eye={awake ? "open" : "closed"} gaze />
-      </div>
-      {cold && (
-        <p className="cold-whisper" aria-hidden>
-          Somebody is always watching the surface.
-        </p>
-      )}
-      <div className="hub-shade" />
+  const weather = weatherOf(day === null ? "hub" : `daily-${day}`);
+  const fulfilled = Object.values(done).reduce((a, b) => a + (b ?? 0), 0);
 
+  return (
+    <main className={`hub2 weather-${weather}`}>
       <header className="hub-top">
+        <p className="brand">
+          Trace <span>&amp;</span> Shield
+        </p>
         <button className="medal-chip" onClick={onSafehouse} aria-label={`${medals} of ${MEDALS.length} medals. Open your safehouse`}>
           <span className="medal-coin" aria-hidden>
             {medals}
@@ -106,112 +112,206 @@ export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
         </button>
       </header>
 
-      <section className="hub-hero">
-        <h1>
-          Trace <span>&amp;</span> Shield
-        </h1>
-        <p>
-          Sink your coins into the river. Surface them where he can&apos;t see. Every move you make at the surface, the Watcher remembers.
-        </p>
-        <button className="act act-primary act-hero" onClick={() => onStory(nextNight === -1 ? 0 : nextNight)} autoFocus>
-          {nextNight === -1 ? "Replay night 1" : nextNight === 0 ? "Begin the first night" : `Night ${nextNight + 1}`} <kbd>Enter</kbd>
-        </button>
-      </section>
+      <div className="hub-body">
+        <div className="map-pane">
+          <CityMap selected={district} onSelect={go} locked={boardOpen ? [] : ["hq"]} awake={awake} />
+          <div className="map-weather" aria-hidden />
+          <p className="map-hint" aria-hidden>
+            Somebody is always watching the surface.
+          </p>
+        </div>
 
-      <section className="hub-cards">
-        <article className="card">
-          <p className="card-kicker">Story</p>
-          <h2>Three nights</h2>
-          <ol className="nights">
-            {LEVELS.map((l, i) => {
-              const b = save.best[l.id];
-              const open = i === 0 || cleared(i - 1);
-              return (
-                <li key={l.id}>
-                  <button className="night" disabled={!open} onClick={() => onStory(i)}>
-                    <span className={`mini-stamp ${b ? `stamp-${b.rank}` : ""}`}>{b ? b.rank : i + 1}</span>
-                    <span>
-                      <b>{l.name}</b>
-                      <small>{!open ? "Locked" : b ? `Best haul ${b.kept}` : "Not played"}</small>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </article>
-
-        <article className={`card ${jobsOpen ? "" : "locked"}`}>
-          <p className="card-kicker">Endless · he learns you</p>
-          <h2>Night jobs</h2>
-          {jobsOpen ? (
-            <>
-              <p className="job-client">
-                Next: <b>{job.client}</b> · {job.level.startingBudget} coins · caught above {job.level.maxRisk}
-              </p>
-              <div className="dossier">
-                <p className="dossier-head">His file on you</p>
-                {d.rounds === 0 ? (
-                  <p>Empty. For now.</p>
-                ) : (
-                  <ul>
-                    <li>
-                      {d.rounds} nights watched · caught {d.caught}
-                    </li>
-                    {gap !== null && <li>You surface {gap} ticks after diving</li>}
-                    {margin !== null && <li>Your amounts land {margin} off the deposit</li>}
-                    {d.reused > 0 && <li>Went home {d.reused} time{d.reused === 1 ? "" : "s"}</li>}
-                  </ul>
-                )}
-                {job.adaptations.length > 0 && <p className="dossier-warn">He has tuned tonight&apos;s job against you.</p>}
-              </div>
-              <button className="act act-primary" onClick={() => onJob(job)}>
-                Take the job
+        <aside className="district-panel">
+          <nav className="district-tabs" aria-label="Districts">
+            {TABS.map((t) => (
+              <button key={t.id} className={district === t.id ? "on" : ""} aria-pressed={district === t.id} onClick={() => go(t.id)}>
+                {t.name}
               </button>
-            </>
-          ) : (
-            <p className="card-note">Survive night 1 and the city starts offering work.</p>
-          )}
-        </article>
+            ))}
+          </nav>
 
-        <article className={`card daily ${jobsOpen ? "" : "locked"}`}>
-          <p className="card-kicker">Daily · same city for everyone</p>
-          <h2>Night #{day ?? "…"}</h2>
-          {jobsOpen && daily && day !== null ? (
-            <>
-              <p className="job-client">
-                <b>{daily.client}</b> · {daily.level.startingBudget} coins · caught above {daily.level.maxRisk}
-              </p>
-              <p className="card-note">
-                {dailyBest ? (
+          {district === "river" && (
+            <section className="district">
+              <p className="kicker">The river</p>
+              <h2>Three nights</h2>
+              <p className="lede">Sink coins into the shielded pool. Surface them where he can&apos;t tie them back to you.</p>
+              <ol className="nights">
+                {LEVELS.map((l, i) => {
+                  const b = save.best[l.id];
+                  const open = i === 0 || cleared(i - 1);
+                  return (
+                    <li key={l.id}>
+                      <button className="night" disabled={!open} onClick={() => onStory(i)}>
+                        <span className={`mini-stamp ${b ? `stamp-${b.rank}` : ""}`}>{b ? b.rank : i + 1}</span>
+                        <span>
+                          <b>{l.name}</b>
+                          <small>{!open ? "Locked" : b ? `Best haul ${b.kept}` : "Not played"}</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <button className="act act-primary act-hero" onClick={() => onStory(nextNight === -1 ? 0 : nextNight)}>
+                {nextNight === -1 ? "Replay night 1" : nextNight === 0 ? "Begin the first night" : `Night ${nextNight + 1}`} <kbd>Enter</kbd>
+              </button>
+
+              <div className="daily-strip">
+                <p className="kicker">Daily · same city for everyone</p>
+                {boardOpen && daily && day !== null ? (
                   <>
-                    Your best tonight: <span className={`mini-stamp inline stamp-${dailyBest.rank}`}>{dailyBest.rank}</span> kept {dailyBest.kept}
+                    <p>
+                      <b>Night #{day}</b> · {daily.client} · <span className="mono">{daily.level.startingBudget}</span> coins · caught above{" "}
+                      <span className="mono">{daily.level.maxRisk}</span>
+                    </p>
+                    <p className="note">
+                      {dailyBest ? `Your best tonight: ${dailyBest.rank}, kept ${dailyBest.kept}.` : "Everyone gets the same night until midnight UTC."}
+                      {dailyStreak(save, day) > 1 && ` ${dailyStreak(save, day)} nights in a row.`}
+                    </p>
+                    <button className="act" onClick={() => onDaily(day)}>
+                      {dailyBest ? "Beat your best" : "Play tonight's night"}
+                    </button>
                   </>
                 ) : (
-                  "Everyone gets the same night until midnight UTC. Post your card."
+                  <p className="note">Survive night 1 to join the daily night.</p>
                 )}
-              </p>
-              {dailyStreak(save, day) > 1 && <p className="card-note streak">{dailyStreak(save, day)} nights in a row. Don&apos;t break it.</p>}
-              <button className="act act-primary" onClick={() => onDaily(day)}>
-                {dailyBest ? "Beat your best" : "Play tonight's night"}
-              </button>
-            </>
-          ) : (
-            <p className="card-note">Survive night 1 to join the daily night.</p>
+              </div>
+            </section>
           )}
-        </article>
 
-        <article className="card">
-          <p className="card-kicker">Spend it</p>
-          <h2>Your safehouse</h2>
-          <p className="card-note">
-            {save.owned.length} of {CATALOG.length} things placed. {save.owned.length === 0 ? "Bare walls, one window, and he's in it." : "It's starting to feel like yours."}
-          </p>
-          <button className="act" onClick={onSafehouse}>
-            Go home
-          </button>
-        </article>
-      </section>
+          {district === "hq" && (
+            <section className="district">
+              <p className="kicker">Operations HQ · case board</p>
+              <h2>{boardOpen ? `${cases.length} clients tonight` : "The board is dark"}</h2>
+              {boardOpen ? (
+                <CaseBoard cases={cases} done={(c) => (c.archetype === "watcher" ? jobs : c.archetype === "operation" ? op.done : (done[c.archetype] ?? 0))} habits={habits} onAccept={onCase} />
+              ) : (
+                <>
+                  <p className="lede">Nobody hires a stranger. Survive night 1 on the river and the city starts offering work.</p>
+                  <button className="act act-primary act-hero" onClick={() => go("river")}>
+                    Go to the river <kbd>Enter</kbd>
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+
+          {district === "terminal" && (
+            <section className="district">
+              <p className="kicker">Investigation terminal</p>
+              <h2>{last ? last.level.name : "No case on the terminal"}</h2>
+              {last ? (
+                <>
+                  <dl className="sheet-grid">
+                    <div>
+                      <dt>Outcome</dt>
+                      <dd>{last.result.outcome === "victory" ? `Escaped · ${last.result.battle.rank}` : "Failed"}</dd>
+                    </div>
+                    <div>
+                      <dt>His case</dt>
+                      <dd className="mono">
+                        {last.result.riskScore} / {last.result.maxRisk}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Kept</dt>
+                      <dd className="mono">{last.result.battle.kept}</dd>
+                    </div>
+                    <div>
+                      <dt>Close calls</dt>
+                      <dd className="mono">{last.closeCalls}</dd>
+                    </div>
+                  </dl>
+                  <ul className="threads">
+                    {last.result.triggeredRules.length ? (
+                      last.result.triggeredRules.map((r) => (
+                        <li key={r.ruleId}>
+                          <b>{SENSE[r.ruleId]}</b> {r.reason}
+                        </li>
+                      ))
+                    ) : (
+                      <li>No sense fired. He has nothing that ties these coins to you.</li>
+                    )}
+                  </ul>
+                  <p className="note">His case is a heuristic score from public signals, not a probability.</p>
+                  <button className="act act-primary act-hero" onClick={onReport}>
+                    Open the case file <kbd>Enter</kbd>
+                  </button>
+                </>
+              ) : (
+                <p className="lede">Finish a night and its file lands here: what he saw, what he guessed, what he never could.</p>
+              )}
+            </section>
+          )}
+
+          {district === "archive" && (
+            <section className="district">
+              <p className="kicker">The archive</p>
+              <h2>His file on you</h2>
+              {d.rounds === 0 ? (
+                <p className="lede">Empty. For now.</p>
+              ) : (
+                <ul className="threads">
+                  <li>
+                    <span className="mono">{d.rounds}</span> nights watched · caught <span className="mono">{d.caught}</span>
+                  </li>
+                  {gap !== null && <li>You surface {gap} ticks after diving.</li>}
+                  {margin !== null && <li>Your amounts land {margin} off the deposit.</li>}
+                  {d.reused > 0 && (
+                    <li>
+                      Went home {d.reused} time{d.reused === 1 ? "" : "s"}.
+                    </li>
+                  )}
+                </ul>
+              )}
+              <p className="kicker sub">Your record</p>
+              <dl className="sheet-grid">
+                <div>
+                  <dt>Earned</dt>
+                  <dd className="mono">{save.earned}</dd>
+                </div>
+                <div>
+                  <dt>Spent</dt>
+                  <dd className="mono">{save.spent}</dd>
+                </div>
+                <div>
+                  <dt>Contracts</dt>
+                  <dd className="mono">{fulfilled}</dd>
+                </div>
+                <div>
+                  <dt>Operations</dt>
+                  <dd className="mono">
+                    {op.done} done · {op.burned} burned
+                  </dd>
+                </div>
+                <div>
+                  <dt>Medals</dt>
+                  <dd className="mono">
+                    {medals} / {MEDALS.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Longest streak</dt>
+                  <dd className="mono">{longestStreak(save)}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {district === "safehouse" && (
+            <section className="district">
+              <p className="kicker">Your safehouse</p>
+              <h2>{save.owned.length === 0 ? "Bare walls, one window" : "It's starting to feel like yours"}</h2>
+              <p className="lede">
+                {save.owned.length} of {CATALOG.length} things placed. Coins you keep buy furniture, a scanner that reads his senses, and the medals wall.
+              </p>
+              <button className="act act-primary act-hero" onClick={onSafehouse}>
+                Go home <kbd>Enter</kbd>
+              </button>
+            </section>
+          )}
+        </aside>
+      </div>
 
       <footer className="hub-foot">
         <span>A game about Zcash&apos;s shielded pool. The Watcher&apos;s case is a heuristic score from public signals, not a probability.</span>

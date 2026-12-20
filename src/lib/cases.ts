@@ -20,6 +20,8 @@ export interface TermCheck {
   label: string;
   met: boolean;
   detail: string;
+  name: string; // short, for the HUD
+  value: string;
 }
 
 export interface Case {
@@ -52,7 +54,7 @@ export function checkTerms(terms: Terms, steps: TxStep[], level: LevelConfig): T
   const out: TermCheck[] = [];
   if (terms.doors) {
     const n = freshDoors(steps, level);
-    out.push({ label: `Pay at ${terms.doors} different doors`, met: n >= terms.doors, detail: `${n} of ${terms.doors} doors used` });
+    out.push({ label: `Pay at ${terms.doors} different doors`, met: n >= terms.doors, detail: `${n} of ${terms.doors} doors used`, name: "Doors", value: `${n}/${terms.doors}` });
   }
   return out;
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { dailyStreak, earnedIds, longestStreak } from "../src/components/game/medals";
 import type { Save } from "../src/components/game/store";
+import { NEW_OPERATION } from "../src/lib/cases";
 import { EMPTY_DOSSIER } from "../src/lib/dossier";
 
-const blank: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false };
+const blank: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION };
 
 describe("medals: read straight from the save", () => {
   it("a new player has none", () => {

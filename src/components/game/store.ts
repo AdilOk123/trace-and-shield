@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { bookCase, NEW_OPERATION, type Archetype, type Case, type OperationState } from "@/lib/cases";
 import { EMPTY_DOSSIER, fileRound, type Dossier } from "@/lib/dossier";
 import type { EvalResult, Rank, TxStep } from "@/lib/types";
 
@@ -13,10 +14,12 @@ export interface Save {
   dossier: Dossier;
   jobs: number; // night jobs finished; also the next job's seed
   muted: boolean;
+  cases: Partial<Record<Archetype, number>>; // contracts fulfilled per case type; older saves start at none
+  op: OperationState; // Operation: Three Bridges, carried between stages
 }
 
 const KEY = "trace-shield-save-v2";
-const DEFAULT: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false };
+const DEFAULT: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION };
 
 const listeners = new Set<() => void>();
 let cacheRaw: string | null = null;
@@ -76,19 +79,24 @@ export const balance = (s: Save) => s.earned - s.spent;
 
 const ORDER: Record<Rank, number> = { S: 3, A: 2, B: 1, F: 0 };
 
-export type RoundKind = { kind: "story"; index: number } | { kind: "job"; seed: number } | { kind: "daily"; day: number };
+export type RoundKind = { kind: "story"; index: number } | { kind: "job"; seed: number } | { kind: "daily"; day: number } | { kind: "case"; contract: Case };
 
 /**
  * Books a finished round and returns the coins paid out.
  * Story levels and the daily night pay only what beats your previous best haul, so replaying
- * pays for improvement. Night jobs pay everything you kept. Every round goes into the Watcher's dossier.
+ * pays for improvement. Night jobs and cases pay everything you kept; a case adds its fee when the
+ * contract is fulfilled. Every round goes into the Watcher's dossier.
  */
 export function settleRound(round: RoundKind, levelId: string, steps: TxStep[], result: EvalResult): number {
   const s = load();
   const kept = result.battle.kept;
   let payout = kept;
   const next: Save = { ...s, dossier: fileRound(s.dossier, steps, result) };
-  if (round.kind !== "job") {
+  if (round.kind === "case") {
+    const booked = bookCase(s, round.contract, steps, result);
+    payout += booked.fee;
+    Object.assign(next, booked.ledger);
+  } else if (round.kind !== "job") {
     payout = Math.max(0, kept - (s.paid[levelId] ?? 0));
     next.paid = { ...s.paid, [levelId]: Math.max(kept, s.paid[levelId] ?? 0) };
     const old = s.best[levelId];

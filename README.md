@@ -1,6 +1,6 @@
 # Trace & Shield
 
-![The city at night, his tower watching](docs/screens/hub.jpg)
+![The city between nights: the river, his tower, and the case board at Operations HQ](docs/screens/hub.jpg)
 
 A stealth game about Zcash's shielded pool. The pool is a river: coins that sink are invisible. The Watcher sits in a tower above the city and sees every move at the surface. Sink your coins, wait, and surface them where he can't tie them back to you.
 
@@ -13,7 +13,10 @@ He has three senses, and all of them are drawn on screen:
 If his case passes the limit, you're **caught**: he freezes the linked coins, and **Rewind** (Z) takes you back to just before the move that gave you away. If you stay invisible, you **vanish** and your coins earn a ghost bonus. After each night, the **case file** replays your route, then shows the **ghost** (the solver's best route) playing the same night without leaving a thread.
 
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
-- **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.
+- **The city**: an isometric map between nights. The river and its three bridges (story nights), **Operations HQ** (the case board), the **Investigation terminal** (your last case, re-opened), **the Archive** (his file on you, your record) and your **safehouse**. His tower stands on the river; its searchlight sweeps the streets.
+- **Case board**: eight kinds of case, each a real change to the rules: payroll across 3 doors, a last train with barely enough night, a supplier audit, thin margins, a glass house that must prove one payment and hide the rest, his own adaptive job, and **Operation: Three Bridges**, three stages where what you keep and what he learns carry over. Every case is proven winnable, terms included, before it's offered. Meet the contract and the client pays a fee on top of what you keep.
+- **Before every move**: the action bar shows exactly what the public chain will record (`pool → t1-fresh-2 · 36 · tick 7 · fee 1`) and what stays hidden.
+- **Night jobs**: the Watcher keeps a file on your habits and tunes his job against them.
 - **Weather**: every night has its own sky. Night 2 is rain with lightning, night 3 is fog, and jobs and daily nights roll their own (snow included). It is cosmetic: his senses work the same in any weather.
 - **Daily night**: one seeded night per UTC day, the same for every player. Compare stamps, and keep your streak.
 - **His view**: hold **V** at any time to see the city the way an on-chain observer does. The river becomes ciphertext, and every surface move turns into a public record (address, amount, tick).
@@ -37,7 +40,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # 74 tests
+npm test        # 83 tests
 ```
 
 Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.

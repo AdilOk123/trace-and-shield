@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { checkTerms, fulfilled } from "@/lib/cases";
 import { EMPTY_DOSSIER, fileRound, noticeHabit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { freshAddress } from "@/lib/levels";
@@ -31,6 +32,7 @@ interface Props {
   onExit: (to: "hub" | "safehouse") => void;
   onNext: (() => void) | null;
   onRetry: () => void;
+  onSettled?: (steps: TxStep[], result: EvalResult) => void; // for the investigation terminal
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -70,7 +72,7 @@ function filedLines(steps: TxStep[], result: EvalResult): string[] {
   ];
 }
 
-export default function Round({ round, level, intro, ghost, skipIntro, onExit, onNext, onRetry }: Props) {
+export default function Round({ round, level, intro, ghost, skipIntro, onExit, onNext, onRetry, onSettled }: Props) {
   const save = useSave();
   const [phase, setPhase] = useState<Phase>(skipIntro ? "play" : "intro");
   const [shot, setShot] = useState(0);
@@ -102,6 +104,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
+  const contract = round.kind === "case" ? round.contract : null;
+  const terms = contract ? checkTerms(contract.terms, steps, level) : [];
   const rainy = weatherOf(level.id) === "rain";
   // the move that gave you away: the earliest step any thread points at
   const slip = useMemo(() => {
@@ -134,9 +138,10 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     );
 
   function settle(s: TxStep[], r: EvalResult) {
-    if (round.kind !== "job") setBestBefore(save.paid[level.id] ?? 0);
+    if (round.kind === "story" || round.kind === "daily") setBestBefore(save.paid[level.id] ?? 0);
     setMedalsBefore(earnedIds(save));
     setPayout(settleRound(round, level.id, s, r));
+    onSettled?.(s, r);
   }
 
   function act(draft: StepDraft, idle: string) {
@@ -297,7 +302,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     const safe = { label: "Spend it in your safehouse", onClick: () => onExit("safehouse") };
     const back = { label: "Rewind to before the slip", onClick: rewind, key: "Z" };
     if (!win) return [{ ...caseFile, primary: true, key: "Enter" }, ...(slip >= 0 ? [back] : []), retry, hub];
-    if (onNext) return [{ label: round.kind === "job" ? "Next job" : "Next night", onClick: onNext, primary: true, key: "Enter" }, caseFile, safe, ...(round.kind === "story" && result.battle.rank !== "S" ? [retry] : [])];
+    const nextLabel = round.kind === "job" ? "Next job" : contract?.stage ? (contract.stage.n < contract.stage.of ? "Cross the next bridge" : "Start a new operation") : contract ? (fulfilled(contract, steps, result) ? "Next case" : "Take the contract again") : "Next night";
+    if (onNext) return [{ label: nextLabel, onClick: onNext, primary: true, key: "Enter" }, caseFile, safe, ...(round.kind === "story" && result.battle.rank !== "S" ? [retry] : [])];
     return [{ ...safe, primary: true, key: "Enter" }, caseFile, ...(result.battle.rank !== "S" ? [retry] : []), hub];
   })();
 
@@ -390,7 +396,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           onChest={phase === "play" && level.accounts.length > 1 ? (a) => setAccount(a) : undefined}
           onBuild={phase === "play" ? build : undefined}
         >
-          {phase !== "intro" && <Hud level={level} result={shown ?? result} line={line} hits={hits} />}
+          {phase !== "intro" && <Hud level={level} result={shown ?? result} line={line} hits={hits} terms={terms} />}
           {phase === "caught" && (
             <div className="ko" role="alert">
               <p className="ko-word">Caught</p>
@@ -447,6 +453,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
         scale={senses.scale}
         preview={preview}
         target={target}
+        destination={destination}
         onDive={() => act({ kind: "shield", amount: diveAmt, account }, IDLE.shield)}
         onSurface={() => act({ kind: "unshield", amount: surfAmt, address: destination, account }, IDLE.unshield)}
         onBuild={build}
@@ -462,13 +469,14 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           level={level}
           result={result}
           payout={payout}
-          storyBest={round.kind !== "job" ? bestBefore : undefined}
+          storyBest={round.kind === "story" || round.kind === "daily" ? bestBefore : undefined}
           wallet={balance(save)}
           share={resultLine(level.name, steps, result)}
           filed={filedLines(steps, result)}
           medals={medalsBefore ? MEDALS.filter((m) => m.has(save) && !medalsBefore.includes(m.id)) : []}
           actions={verdictActions}
           tip={round.kind === "story" && !onNext && result.outcome === "victory"}
+          contract={contract ? { client: contract.client, fee: contract.fee, fulfilled: fulfilled(contract, steps, result), terms } : undefined}
         />
       )}
     </main>

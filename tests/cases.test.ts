@@ -51,7 +51,7 @@ describe("case board", () => {
       { kind: "unshield", amount: l.targetPayout, address: freshAddress(1) },
     ]);
     expect(result.outcome).toBe("victory");
-    expect(checkTerms(c.terms, steps, l)).toEqual([{ label: "Pay at 3 different doors", met: false, detail: "1 of 3 doors used" }]);
+    expect(checkTerms(c.terms, steps, l)).toEqual([{ label: "Pay at 3 different doors", met: false, detail: "1 of 3 doors used", name: "Doors", value: "1/3" }]);
     const booked = bookCase(LEDGER, c, steps, result);
     expect(booked).toMatchObject({ fulfilled: false, fee: 0 });
     expect(booked.ledger.cases).toEqual({});
