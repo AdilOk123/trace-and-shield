@@ -39,14 +39,14 @@ export function storyIntro(index: number, l: LevelConfig): Shot[] {
     ];
   if (index === 1)
     return [
-      { cam: CAM.wide, who: "narrator", title: "Night 2 · The Timing Trap", text: "He's had a day to think about you." },
+      { cam: CAM.wide, who: "narrator", title: "Night 2 · The Timing Trap", text: "Rain tonight. He's had a day to think about you." },
       { cam: CAM.tower, who: "watcher", text: "You got lucky last night. Tonight I'm sharper." },
       { cam: CAM.lamp, who: "watcher", spot: "lamp", text: `My Lamp stays on for ${l.timingWindow} ticks now. Count them.` },
       { cam: CAM.scale, who: "watcher", spot: "scale", text: `My Scale reads ±${l.amountTolerance}. Round numbers won't save you.` },
       { cam: CAM.wide, who: "narrator", text: `One thread is enough tonight: he catches you above ${l.maxRisk}. Surface ${l.targetPayout} within ${l.tickLimit} ticks.` },
     ];
   return [
-    { cam: CAM.wide, who: "narrator", title: "Night 3 · Selective Audit", text: "An honest job, for once. Mostly." },
+    { cam: CAM.wide, who: "narrator", title: "Night 3 · Selective Audit", text: "Fog on the river. An honest job, for once. Mostly." },
     { cam: CAM.doors, who: "narrator", spot: "doors", text: `The supplier needs ${l.audit?.requiredAmount}, and their auditor wants proof you paid.` },
     { cam: CAM.river, who: "narrator", spot: "river", text: "You have two chests. A viewing key opens one chest to the auditor, privately. It shows everything in that chest." },
     { cam: CAM.tower, who: "watcher", text: "Keys are handed over in private. I never see them. But if the auditor sees too much, your secret is out anyway." },
