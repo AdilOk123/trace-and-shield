@@ -2,6 +2,8 @@ import type { Archetype, Case } from "@/lib/cases";
 import type { Adaptation } from "@/lib/dossier";
 import type { LevelConfig, Rank, RuleId } from "@/lib/types";
 import type { Camera } from "./City";
+import type { Tod } from "./cityKit";
+import type { Weather } from "./layout";
 
 /** Flavor only. Every number shown comes from the level or the engine, never from here. */
 
@@ -151,3 +153,26 @@ export function caseIntro(c: Case): Shot[] {
     { cam: c.terms.doors ? CAM.doors : CAM.wide, who: "narrator", spot: c.terms.doors ? "doors" : undefined, text: terms },
   ];
 }
+
+/** When, and under what sky, each case happens: the city shows it while you read the file. Cosmetic only. */
+export function caseSky(c: Case): [Tod, Weather] {
+  switch (c.archetype) {
+    case "payroll":
+      return ["day", "clear"];
+    case "audit":
+      return ["day", "fog"];
+    case "thin":
+      return ["dusk", "clear"];
+    case "glass":
+      return ["dusk", "fog"];
+    case "lasttrain":
+      return ["night", "rain"];
+    case "watcher":
+      return ["night", "clear"];
+    case "operation":
+      return [c.stage && c.stage.n > 1 ? "night" : "dusk", "rain"];
+    default:
+      return [(["day", "dusk", "night"] as const)[c.seed % 3], "clear"];
+  }
+}
+export const TOD_NAME: Record<Tod, string> = { day: "Daylight", dusk: "Sundown", night: "After dark" };

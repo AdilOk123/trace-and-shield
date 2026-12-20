@@ -14,7 +14,7 @@ import CaseFile from "./CaseFile";
 import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
 import { earnedIds, MEDALS } from "./medals";
-import { CAM, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
+import { CAM, caseSky, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
 import { weatherOf } from "./layout";
 import { sfx, startDrone, stopDrone } from "./sfx";
 import { resultLine } from "./shareCard";
@@ -106,7 +106,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
   const contract = round.kind === "case" ? round.contract : null;
   const terms = contract ? checkTerms(contract.terms, steps, level) : [];
-  const rainy = weatherOf(level.id) === "rain";
+  const [tod, weather] = contract ? caseSky(contract) : (["night", weatherOf(level.id)] as const);
+  const rainy = weather === "rain";
   // the move that gave you away: the earliest step any thread points at
   const slip = useMemo(() => {
     const hit = new Set(result.triggeredRules.flatMap((r) => r.links.map((l) => l.to)));
@@ -391,6 +392,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           camera={current?.cam ?? (phase === "caught" ? { x: 980, y: 380, z: 1.12 } : CAM.wide)}
           spotlight={current?.spot ?? null}
           vision={seeing}
+          tod={tod}
+          weather={weather}
           quiet={phase === "intro"}
           onDoor={phase === "play" ? pickDoor : undefined}
           onChest={phase === "play" && level.accounts.length > 1 ? (a) => setAccount(a) : undefined}

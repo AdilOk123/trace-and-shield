@@ -1,21 +1,30 @@
 "use client";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { ARCHETYPES, boardCase, type Case } from "@/lib/cases";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { ARCHETYPES, boardCase, type Archetype, type Case } from "@/lib/cases";
 import { habit } from "@/lib/dossier";
 import { dailyJob, dayNumber } from "@/lib/jobs";
 import { LEVELS } from "@/lib/levels";
 import type { EvalResult, LevelConfig } from "@/lib/types";
 import CaseBoard from "./CaseBoard";
+import type { Tod } from "./cityKit";
 import CityMap, { type District } from "./CityMap";
 import { SENSE } from "./City";
+import { Icon, type IconName } from "./icons";
+import { caseSky } from "./lines";
 import { weatherOf } from "./layout";
 import { CATALOG } from "./Safehouse";
 import { dailyStreak, longestStreak, MEDALS } from "./medals";
 import { setMuted, sfx } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
 
-let coldOpenDone = false; // the eye opens once per page load, not on every return to the city
 const noSubscribe = () => () => {};
+const reducedMotion = (cb: () => void) => {
+  const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+/** The player's own clock picks the light, unless a case says when it happens. */
+const clockTod = (h: number): Tod => (h >= 7 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night");
 // Today's daily number on the client; null while prerendering, where there is no "today".
 const useDay = () => useSyncExternalStore(noSubscribe, () => dayNumber(Date.now()), () => null);
 
@@ -34,12 +43,12 @@ interface Props {
   last: LastCase | null;
 }
 
-const TABS: Array<{ id: District; name: string }> = [
-  { id: "river", name: "River" },
-  { id: "hq", name: "HQ" },
-  { id: "terminal", name: "Terminal" },
-  { id: "archive", name: "Archive" },
-  { id: "safehouse", name: "Safehouse" },
+const TABS: Array<{ id: District; name: string; icon: IconName }> = [
+  { id: "river", name: "River", icon: "river" },
+  { id: "hq", name: "HQ", icon: "hq" },
+  { id: "terminal", name: "Terminal", icon: "terminal" },
+  { id: "archive", name: "Archive", icon: "archive" },
+  { id: "safehouse", name: "Home", icon: "safehouse" },
 ];
 
 export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, last }: Props) {
@@ -66,13 +75,13 @@ export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, l
   // the save loads after the first render, so the default district follows it until you pick one
   const [picked, setPicked] = useState<District | null>(null);
   const district = picked ?? (boardOpen ? "hq" : "river");
-  const [awake, setAwake] = useState(coldOpenDone);
-  useEffect(() => {
-    coldOpenDone = true;
-    if (awake) return;
-    const t = setTimeout(() => setAwake(true), 1100);
-    return () => clearTimeout(t);
-  }, [awake]);
+  const hour = useSyncExternalStore(noSubscribe, () => new Date().getHours(), () => null);
+  const motion = useSyncExternalStore(reducedMotion, () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
+  const [todPick, setTodPick] = useState<Tod | null>(null);
+  const [focusArch, setFocusArch] = useState<Archetype>("quiet");
+  const focus = district === "hq" ? (cases.find((c) => c.archetype === focusArch) ?? cases[0]) : undefined;
+  const sky = focus ? caseSky(focus) : null;
+  const tod: Tod = todPick ?? sky?.[0] ?? (hour === null ? "night" : clockTod(hour));
   const go = (to: District) => {
     if (to === district) return;
     setPicked(to);
@@ -80,7 +89,7 @@ export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, l
   };
 
   const medals = MEDALS.filter((m) => m.has(save)).length;
-  const weather = weatherOf(day === null ? "hub" : `daily-${day}`);
+  const weather = sky?.[1] ?? weatherOf(day === null ? "hub" : `daily-${day}`);
   const fulfilled = Object.values(done).reduce((a, b) => a + (b ?? 0), 0);
 
   return (
@@ -114,7 +123,14 @@ export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, l
 
       <div className="hub-body">
         <div className="map-pane">
-          <CityMap selected={district} onSelect={go} locked={boardOpen ? [] : ["hq"]} awake={awake} />
+          <CityMap selected={district} onSelect={go} locked={boardOpen ? [] : ["hq"]} live={[...(boardOpen ? (["hq"] as District[]) : []), ...(last ? (["terminal"] as District[]) : [])]} tod={tod} weather={weather} motion={motion} />
+          <div className="tod-switch" role="radiogroup" aria-label="Time of day">
+            {(["day", "dusk", "night"] as const).map((t) => (
+              <button key={t} role="radio" aria-checked={tod === t} className={tod === t ? "on" : ""} onClick={() => setTodPick(t)} title={t[0].toUpperCase() + t.slice(1)}>
+                <Icon name={t === "day" ? "sun" : t === "dusk" ? "dusk" : "moon"} />
+              </button>
+            ))}
+          </div>
           <div className="map-weather" aria-hidden />
           <p className="map-hint" aria-hidden>
             Somebody is always watching the surface.
@@ -125,7 +141,8 @@ export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, l
           <nav className="district-tabs" aria-label="Districts">
             {TABS.map((t) => (
               <button key={t.id} className={district === t.id ? "on" : ""} aria-pressed={district === t.id} onClick={() => go(t.id)}>
-                {t.name}
+                <Icon name={t.icon} size={18} />
+                <span>{t.name}</span>
               </button>
             ))}
           </nav>
@@ -184,7 +201,15 @@ export default function Hub({ onStory, onDaily, onCase, onSafehouse, onReport, l
               <p className="kicker">Operations HQ · case board</p>
               <h2>{boardOpen ? `${cases.length} clients tonight` : "The board is dark"}</h2>
               {boardOpen ? (
-                <CaseBoard cases={cases} done={(c) => (c.archetype === "watcher" ? jobs : c.archetype === "operation" ? op.done : (done[c.archetype] ?? 0))} habits={habits} onAccept={onCase} />
+                <CaseBoard
+                  cases={cases}
+                  pick={focus?.archetype ?? focusArch}
+                  onPick={(c) => {
+                    setFocusArch(c.archetype);
+                    setTodPick(null); // the city follows the file you open
+                    sfx.click();
+                  }}
+                  done={(c) => (c.archetype === "watcher" ? jobs : c.archetype === "operation" ? op.done : (done[c.archetype] ?? 0))} habits={habits} onAccept={onCase} />
               ) : (
                 <>
                   <p className="lede">Nobody hires a stranger. Survive night 1 on the river and the city starts offering work.</p>

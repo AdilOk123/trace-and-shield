@@ -1,6 +1,6 @@
 # Trace & Shield
 
-![The city between nights: the river, his tower, and the case board at Operations HQ](docs/screens/hub.jpg)
+![The city after dark: lit windows, the river, his tower with its red eye, and the case board at Operations HQ](docs/screens/city-night.jpg)
 
 A stealth game about Zcash's shielded pool. The pool is a river: coins that sink are invisible. The Watcher sits in a tower above the city and sees every move at the surface. Sink your coins, wait, and surface them where he can't tie them back to you.
 
@@ -13,7 +13,9 @@ He has three senses, and all of them are drawn on screen:
 If his case passes the limit, you're **caught**: he freezes the linked coins, and **Rewind** (Z) takes you back to just before the move that gave you away. If you stay invisible, you **vanish** and your coins earn a ghost bonus. After each night, the **case file** replays your route, then shows the **ghost** (the solver's best route) playing the same night without leaving a thread.
 
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
-- **The city**: an isometric map between nights. The river and its three bridges (story nights), **Operations HQ** (the case board), the **Investigation terminal** (your last case, re-opened), **the Archive** (his file on you, your record) and your **safehouse**. His tower stands on the river; its searchlight sweeps the streets.
+- **The city**: a hand-built isometric city, drawn in code (no image assets). Seven districts around a river with three bridges (suspension, arch, truss): **Operations HQ** (the case board), the **Investigation terminal** (your last case, re-opened), **the Archive** (his file on you, your record), your **safehouse**, the financial towers, the old quarter and the harbor works. His tower stands on the river; after dark its eye glows and its searchlight sweeps the streets.
+- **Day, sundown and night**: each has its own light, not a filter. Day has warm sun, blue water and glass that reflects the sky. Night has violet shadows, amber windows, reflections on the river and rain. Every case happens at a set hour and under a set sky (payroll by day, the last train after dark in the rain), and both the city and the round follow it. A switch in the corner lets you pick the hour yourself.
+- **Case files**: the case you're reading opens as a paper dossier with a rubber stamp for its difficulty, its terms and his intel on you.
 - **Case board**: eight kinds of case, each a real change to the rules: payroll across 3 doors, a last train with barely enough night, a supplier audit, thin margins, a glass house that must prove one payment and hide the rest, his own adaptive job, and **Operation: Three Bridges**, three stages where what you keep and what he learns carry over. Every case is proven winnable, terms included, before it's offered. Meet the contract and the client pays a fee on top of what you keep.
 - **Before every move**: the action bar shows exactly what the public chain will record (`pool → t1-fresh-2 · 36 · tick 7 · fee 1`) and what stays hidden.
 - **Night jobs**: the Watcher keeps a file on your habits and tunes his job against them.
@@ -25,8 +27,12 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 - **Share**: save a 1200×630 card of your night, or copy a spoiler-free line for chats: the shape of your route (🌊⏳⏳⏳🚪🚪) without a single amount.
 - **Medals**: eleven of them, from *Lesson learned* (get caught once; everybody does) to *Phantom* (rank S on all three nights). They pop on the verdict and fill a case in the safehouse.
 
-| Caught | His view (hold V) |
+| The city by day | Case board and dossier |
 |---|---|
+| ![The same city in daylight: sun, blue river, rooftops and trees](docs/screens/city-day.jpg) | ![The case board: eight clients, the open file stamped by difficulty](docs/screens/case-select.jpg) |
+| **A case after dark, in the rain** | **The investigation replay** |
+| ![Last train: a red thread from your deposit to the door, the Lamp lit](docs/screens/active-case.jpg) | ![The case file names the sense that caught you and why](docs/screens/investigation.png) |
+| **Caught** | **His view (hold V)** |
 | ![Caught: three threads tie your withdrawal to your deposit](docs/screens/caught.jpg) | ![His view: the pool is ciphertext, the surface is a public ledger](docs/screens/vision.jpg) |
 | **Case file** | **Safehouse** |
 | ![Case file: each sense explains what it saw](docs/screens/casefile.jpg) | ![Safehouse: spend what you keep](docs/screens/safehouse.jpg) |

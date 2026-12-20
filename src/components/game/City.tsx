@@ -1,4 +1,6 @@
 "use client";
+import type { Tod } from "./cityKit";
+import type { Weather } from "./layout";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import { watcherSenses } from "@/lib/senses";
 import type { EvalResult, LevelConfig, RuleId, ShieldStep, TxStep, UnshieldStep } from "@/lib/types";
@@ -52,6 +54,8 @@ interface Props {
   quiet?: boolean; // title-screen backdrop: no HUD-ish labels
   spotlight?: "eye" | "scale" | "lamp" | "river" | "you" | "doors" | null;
   vision?: boolean; // the Watcher's view: only what the public chain shows
+  tod?: Tod; // a case can happen by day or at sundown; nights are the default
+  weather?: Weather; // overrides the level's own sky
   gaze?: boolean; // the iris follows --gx / --gy set by the parent (the hub's cursor)
   onDoor?: (address: string) => void;
   onChest?: (account: string) => void;
@@ -82,6 +86,7 @@ const Backdrop = memo(function Backdrop() {
   return (
     <g>
       <rect width={W} height={H} fill="url(#sky)" />
+      <g className="stars">
       {Array.from({ length: 80 }, (_, i) => (
         <circle
           key={i}
@@ -94,18 +99,19 @@ const Backdrop = memo(function Backdrop() {
           style={i % 4 === 0 ? { animationDelay: `${(i % 7) * 0.6}s` } : undefined}
         />
       ))}
+      </g>
       {[
         { x: 260, y: 70, d: 0 },
         { x: 1040, y: 46, d: 9 },
       ].map((s, i) => (
         <line key={i} x1={s.x} y1={s.y} x2={s.x + 90} y2={s.y + 36} className="shooting-star" style={{ animationDelay: `${s.d}s` }} />
       ))}
-      <g fill="#0d1326">
+      <g style={{ fill: "var(--far, #0d1326)" }}>
         {buildings.map((b, i) => (
           <g key={i}>
             <rect x={b.x} y={470 - b.h} width={b.w} height={b.h} />
             {b.lit.map(([wx, wy], k) => (
-              <rect key={k} x={wx} y={wy} width={4} height={6} fill="#f4b728" opacity={0.35} />
+              <rect key={k} x={wx} y={wy} width={4} height={6} style={{ fill: "var(--lit, #f4b728)" }} opacity={0.35} />
             ))}
           </g>
         ))}
@@ -118,14 +124,14 @@ const Backdrop = memo(function Backdrop() {
 const LeftBank = memo(function LeftBank() {
   return (
     <g>
-      <rect x={-10} y={SURFACE - 8} width={424} height={H} fill="#121829" />
-      <rect x={-10} y={SURFACE - 8} width={424} height={3} fill="#2a3354" />
+      <rect x={-10} y={SURFACE - 8} width={424} height={H} style={{ fill: "var(--bank, #121829)" }} />
+      <rect x={-10} y={SURFACE - 8} width={424} height={3} style={{ fill: "var(--quay, #2a3354)" }} />
       {[580, 620, 660, 700, 740].map((y) => (
-        <line key={y} x1={0} x2={412} y1={y} y2={y} stroke="#171f35" strokeWidth={2} />
+        <line key={y} x1={0} x2={412} y1={y} y2={y} style={{ stroke: "var(--seam, #171f35)" }} strokeWidth={2} />
       ))}
       {/* your block */}
-      <path d="M64 540 V236 L200 200 L336 236 V540 Z" fill="#141b30" />
-      <path d="M64 236 L200 200 L336 236" fill="none" stroke="#252e4d" strokeWidth={3} />
+      <path d="M64 540 V236 L200 200 L336 236 V540 Z" style={{ fill: "var(--home, #141b30)" }} />
+      <path d="M64 236 L200 200 L336 236" fill="none" style={{ stroke: "var(--home-edge, #252e4d)" }} strokeWidth={3} />
       {Array.from({ length: 30 }, (_, i) => {
         const c = i % 5;
         const r = Math.floor(i / 5);
@@ -134,7 +140,7 @@ const LeftBank = memo(function LeftBank() {
         const y = 254 + r * 36;
         return (
           <g key={i}>
-            <rect x={x} y={y} width={24} height={22} rx={2} fill={lit ? "#f4b728" : "#0b1020"} opacity={lit ? 0.42 : 1} />
+            <rect x={x} y={y} width={24} height={22} rx={2} style={{ fill: lit ? "var(--lit, #f4b728)" : "var(--win, #0b1020)" }} opacity={lit ? 0.42 : 1} />
             {/* a few neighbours keep their own hours */}
             {!lit && NEAR[i] < 0.55 && <rect x={x} y={y} width={24} height={22} rx={2} fill="#f4b728" className="win-cycle" style={{ animationDuration: `${14 + NEAR[i + 40] * 20}s`, animationDelay: `-${NEAR[i + 80] * 30}s` }} />}
           </g>
@@ -158,7 +164,7 @@ const RightBank = memo(function RightBank() {
     <g>
       {houses.map(([x, w, h], i) => (
         <g key={i}>
-          <rect x={x} y={SURFACE - h} width={w} height={h} fill={i % 2 ? "#131a30" : "#10162a"} />
+          <rect x={x} y={SURFACE - h} width={w} height={h} style={{ fill: i % 2 ? "var(--near-a, #131a30)" : "var(--near-b, #10162a)" }} />
           {Array.from({ length: 8 }, (_, k) => {
             const n = NEAR[(i * 9 + k) % 400];
             const lit = n < 0.3;
@@ -166,17 +172,17 @@ const RightBank = memo(function RightBank() {
             const wy = SURFACE - h + 20 + Math.floor(k / 3) * 44;
             return (
               <g key={k}>
-                <rect x={wx} y={wy} width={14} height={20} rx={2} fill={lit ? "#f4b728" : "#0b1020"} opacity={lit ? 0.4 : 1} />
+                <rect x={wx} y={wy} width={14} height={20} rx={2} style={{ fill: lit ? "var(--lit, #f4b728)" : "var(--win, #0b1020)" }} opacity={lit ? 0.4 : 1} />
                 {!lit && n < 0.5 && <rect x={wx} y={wy} width={14} height={20} rx={2} fill="#f4b728" className="win-cycle" style={{ animationDuration: `${12 + n * 30}s`, animationDelay: `-${(n * 977) % 25}s` }} />}
               </g>
             );
           })}
         </g>
       ))}
-      <rect x={1106} y={SURFACE - 8} width={510} height={H} fill="#121829" />
-      <rect x={1106} y={SURFACE - 8} width={510} height={3} fill="#2a3354" />
+      <rect x={1106} y={SURFACE - 8} width={510} height={H} style={{ fill: "var(--bank, #121829)" }} />
+      <rect x={1106} y={SURFACE - 8} width={510} height={3} style={{ fill: "var(--quay, #2a3354)" }} />
       {[580, 620, 660, 700, 740].map((y) => (
-        <line key={y} x1={1108} x2={W} y1={y} y2={y} stroke="#171f35" strokeWidth={2} />
+        <line key={y} x1={1108} x2={W} y1={y} y2={y} style={{ stroke: "var(--seam, #171f35)" }} strokeWidth={2} />
       ))}
     </g>
   );
@@ -540,24 +546,24 @@ export default function City(p: Props) {
 
   const flight = p.flight;
   const flightStep = flight ? steps.find((s) => s.id === flight.txId) : undefined;
-  const weather = weatherOf(level.id);
+  const weather = p.weather ?? weatherOf(level.id);
 
   return (
-    <div className={`city ${p.spotlight ? `spot-${p.spotlight}` : ""} ${p.vision ? "in-vision" : ""}`}>
+    <div className={`city tod-${p.tod ?? "night"} ${p.spotlight ? `spot-${p.spotlight}` : ""} ${p.vision ? "in-vision" : ""}`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="city-svg" role="group" aria-label="The city at night: your block, the river, the Watcher's tower and the street of doors">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#05070f" />
-            <stop offset="0.62" stopColor="#0f1630" />
-            <stop offset="1" stopColor="#1a1f3d" />
+            <stop offset="0" style={{ stopColor: "var(--sky0, #05070f)" }} />
+            <stop offset="0.62" style={{ stopColor: "var(--sky1, #0f1630)" }} />
+            <stop offset="1" style={{ stopColor: "var(--sky2, #1a1f3d)" }} />
           </linearGradient>
           <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#2a2f5a" stopOpacity="0" />
-            <stop offset="1" stopColor="#2a2f5a" stopOpacity="0.35" />
+            <stop offset="0" style={{ stopColor: "var(--haze, #2a2f5a)" }} stopOpacity="0" />
+            <stop offset="1" style={{ stopColor: "var(--haze, #2a2f5a)" }} stopOpacity="0.35" />
           </linearGradient>
           <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0b2236" />
-            <stop offset="1" stopColor="#030810" />
+            <stop offset="0" style={{ stopColor: "var(--deep0, #0b2236)" }} />
+            <stop offset="1" style={{ stopColor: "var(--deep1, #030810)" }} />
           </linearGradient>
           <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff3c4" stopOpacity="0.85" />
@@ -568,7 +574,7 @@ export default function City(p: Props) {
             <stop offset="1" stopColor="#e5484d" stopOpacity="0.12" />
           </linearGradient>
           <radialGradient id="moonGlow">
-            <stop offset="0" stopColor="#fdf6dd" stopOpacity="0.35" />
+            <stop offset="0" style={{ stopColor: "var(--moon, #fdf6dd)" }} stopOpacity="0.35" />
             <stop offset="1" stopColor="#fdf6dd" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="chestGlow">
@@ -598,14 +604,14 @@ export default function City(p: Props) {
           {/* the moon is the clock */}
           <g className="moon" style={{ transform: `translate(${moonX}px, ${moonY}px)` }}>
             <circle r={70} fill="url(#moonGlow)" />
-            <circle r={24} fill="#f3ecd2" />
-            <circle cx={-7} cy={-5} r={5} fill="#ddd3b2" />
-            <circle cx={8} cy={7} r={3.5} fill="#ddd3b2" />
+            <circle r={24} style={{ fill: "var(--moon-disc, #f3ecd2)" }} />
+            <circle cx={-7} cy={-5} r={5} fill="#ddd3b2" className="crater" />
+            <circle cx={8} cy={7} r={3.5} fill="#ddd3b2" className="crater" />
           </g>
 
           {/* ── the Watcher's tower ── */}
           <g className={`tower eye-${eyeState}`}>
-            <path d="M756 472 L780 168 L820 168 L844 472 Z" fill="#0a0e1c" stroke="#1d2440" strokeWidth={2} />
+            <path d="M756 472 L780 168 L820 168 L844 472 Z" style={{ fill: "var(--tower, #0a0e1c)" }} stroke="#1d2440" strokeWidth={2} />
             {[236, 310, 392].map((y) => {
               const hw = 20 + ((y - 168) / 304) * 24; // the shaft widens toward its base
               return <rect key={y} x={800 - hw} y={y} width={hw * 2} height={6} fill="#161d36" />;
@@ -785,7 +791,7 @@ export default function City(p: Props) {
           <g>
             <rect x={412} y={SURFACE} width={696} height={H - SURFACE} fill="url(#deep)" />
             <g clipPath="url(#river)">
-              <path className="wave" d={`M300 ${SURFACE} ${Array.from({ length: 30 }, (_, i) => `q 20 ${i % 2 ? 5 : -5} 40 0`).join(" ")} V${SURFACE + 30} H300 Z`} fill="#123049" opacity={0.85} />
+              <path className="wave" d={`M300 ${SURFACE} ${Array.from({ length: 30 }, (_, i) => `q 20 ${i % 2 ? 5 : -5} 40 0`).join(" ")} V${SURFACE + 30} H300 Z`} style={{ fill: "var(--wave, #123049)" }} opacity={0.85} />
               <path className="wave slow" d={`M260 ${SURFACE + 4} ${Array.from({ length: 30 }, (_, i) => `q 24 ${i % 2 ? 4 : -4} 48 0`).join(" ")}`} fill="none" stroke="#2c5a7d" strokeWidth={2} opacity={0.7} />
             </g>
             <RiverLife />
