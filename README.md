@@ -15,12 +15,12 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
 - **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.
 - **Weather**: every night has its own sky. Night 2 is rain with lightning, night 3 is fog, and jobs and daily nights roll their own (snow included). It is cosmetic: his senses work the same in any weather.
-- **Daily night**: one seeded night per UTC day, the same for every player. Compare stamps.
+- **Daily night**: one seeded night per UTC day, the same for every player. Compare stamps, and keep your streak.
 - **His view**: hold **V** at any time to see the city the way an on-chain observer does. The river becomes ciphertext, and every surface move turns into a public record (address, amount, tick).
 - **In real Zcash**: the case file maps each sense to the real chain: transparent addresses, the amount crossing the pool boundary, block time, and viewing keys.
 - **Safehouse**: spend what you keep on furniture, music, and the Scanner gadget.
 - **Share**: save a 1200×630 card of your night, or copy a spoiler-free line for chats: the shape of your route (🌊⏳⏳⏳🚪🚪) without a single amount.
-- **Medals**: ten of them, from *Lesson learned* (get caught once; everybody does) to *Phantom* (rank S on all three nights). They pop on the verdict and fill a case in the safehouse.
+- **Medals**: eleven of them, from *Lesson learned* (get caught once; everybody does) to *Phantom* (rank S on all three nights). They pop on the verdict and fill a case in the safehouse.
 
 | Caught | His view (hold V) |
 |---|---|
@@ -37,7 +37,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # 73 tests
+npm test        # 74 tests
 ```
 
 Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.

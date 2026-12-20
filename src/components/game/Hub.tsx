@@ -8,7 +8,7 @@ import { buildSteps } from "@/lib/validation";
 import City from "./City";
 import { EYE, H as SCENE_H, W as SCENE_W } from "./layout";
 import { CATALOG } from "./Safehouse";
-import { MEDALS } from "./medals";
+import { dailyStreak, MEDALS } from "./medals";
 import { setMuted, sfx } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
 
@@ -191,6 +191,7 @@ export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
                   "Everyone gets the same night until midnight UTC. Post your card."
                 )}
               </p>
+              {dailyStreak(save, day) > 1 && <p className="card-note streak">{dailyStreak(save, day)} nights in a row. Don&apos;t break it.</p>}
               <button className="act act-primary" onClick={() => onDaily(day)}>
                 {dailyBest ? "Beat your best" : "Play tonight's night"}
               </button>
