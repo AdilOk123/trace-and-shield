@@ -79,6 +79,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const [bestBefore, setBestBefore] = useState<number | undefined>(undefined);
   const [medalsBefore, setMedalsBefore] = useState<string[] | null>(null);
   const [vision, setVision] = useState(false); // hold V: see the night the way the public chain shows it
+  const [rewinding, setRewinding] = useState(false);
   const cityRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const lineKey = useRef(1);
@@ -89,6 +90,11 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
+  // the move that gave you away: the earliest step any thread points at
+  const slip = useMemo(() => {
+    const hit = new Set(result.triggeredRules.flatMap((r) => r.links.map((l) => l.to)));
+    return steps.findIndex((s) => hit.has(s.id));
+  }, [result, steps]);
   const st = result.state;
   const maxDive = st.budget - level.fees.shield;
   const maxSurface = (st.shielded[account] ?? 0) - level.fees.unshield;
@@ -211,6 +217,27 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     }
   }
 
+  /** Back to just before the slip, with everything earlier kept. A new attempt, booked like any other. */
+  function rewind() {
+    if (slip < 0) return;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setSteps(steps.slice(0, slip));
+    setShown(null);
+    setHits([]);
+    setSeizing([]);
+    setFlight(null);
+    setBusy(false);
+    setSurface(null);
+    setEye("open");
+    setPhase("play");
+    setRewinding(true);
+    later(() => setRewinding(false), 900);
+    startDrone();
+    sfx.whoosh();
+    say(IDLE.rewind);
+  }
+
   function build() {
     if (phase !== "play") return;
     const n = built + 1;
@@ -255,7 +282,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     const retry = { label: win ? "Replay for a better rank" : "Try again", onClick: onRetry, key: win ? undefined : "R" };
     const hub = { label: "Back to the city", onClick: () => onExit("hub") };
     const safe = { label: "Spend it in your safehouse", onClick: () => onExit("safehouse") };
-    if (!win) return [{ ...caseFile, primary: true, key: "Enter" }, retry, hub];
+    const back = { label: "Rewind to before the slip", onClick: rewind, key: "Z" };
+    if (!win) return [{ ...caseFile, primary: true, key: "Enter" }, ...(slip >= 0 ? [back] : []), retry, hub];
     if (onNext) return [{ label: round.kind === "job" ? "Next job" : "Next night", onClick: onNext, primary: true, key: "Enter" }, caseFile, safe, ...(round.kind === "story" && result.battle.rank !== "S" ? [retry] : [])];
     return [{ ...safe, primary: true, key: "Enter" }, caseFile, ...(result.battle.rank !== "S" ? [retry] : []), hub];
   })();
@@ -278,6 +306,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       if (phase === "verdict") {
         if (e.key === "Enter") verdictActions.find((a) => "primary" in a && a.primary)?.onClick();
         if (e.key.toLowerCase() === "r" && result.outcome !== "victory") onRetry();
+        if (e.key.toLowerCase() === "z" && result.outcome !== "victory") rewind();
         return;
       }
       if (phase !== "play") return;
@@ -322,7 +351,12 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
 
   return (
     <main className={`round phase-${phase}`}>
-      <div className="stage" ref={cityRef}>
+      <div className={`stage ${rewinding ? "rewinding" : ""}`} ref={cityRef}>
+        {rewinding && (
+          <p className="rewind-fx" aria-live="polite">
+            <span aria-hidden>◀◀</span> Rewind
+          </p>
+        )}
         <City
           level={level}
           steps={steps}

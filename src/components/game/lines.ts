@@ -97,6 +97,7 @@ export const IDLE = {
   disclose: "You handed someone a key. I didn't see what it opened.",
   pickWatched: "Go ahead. Knock on that door.",
   pickFresh: "Hm. A stranger's door.",
+  rewind: "Back again? Fine. Show me something new.",
 };
 
 export const ESCAPE = ["Lost you.", "Where did you go?", "...Nothing. Again."];

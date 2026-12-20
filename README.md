@@ -10,7 +10,7 @@ He has three senses, and all of them are drawn on screen:
 - **The Scale**: every deposit's weight ± tolerance. Surface a similar amount and he matches it.
 - **The Lamp**: a searchlight that stays on for a few ticks after each deposit.
 
-If his case passes the limit, you're **caught**: he freezes the linked coins. If you stay invisible, you **vanish** and your coins earn a ghost bonus. After each night, the **case file** replays your route, then shows the **ghost** (the solver's best route) playing the same night without leaving a thread.
+If his case passes the limit, you're **caught**: he freezes the linked coins, and **Rewind** (Z) takes you back to just before the move that gave you away. If you stay invisible, you **vanish** and your coins earn a ghost bonus. After each night, the **case file** replays your route, then shows the **ghost** (the solver's best route) playing the same night without leaving a thread.
 
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
 - **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.

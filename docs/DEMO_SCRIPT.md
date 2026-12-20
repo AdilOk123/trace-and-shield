@@ -16,6 +16,7 @@ Point at them: **the Eye** (red eyes over doors he already ties to you), **the S
 - **S**: 99 coins arc into the river and sink into the chest. The Scale now holds a **99 ±3** weight and the Lamp switches on.
 - **W**: surface 98 at your own door. Three red threads snap across the city: **+40 The Eye, +35 The Scale, +25 The Lamp**. Case **100 / 60**.
 - **Caught.** He pulls the sack up to the tower. Stamp **F**: 98 frozen, you keep **0**.
+- (Optional) **Z** rewinds to just before the slip: the 99 is still underwater and the Lamp is still lit. Fix only that move.
 - **Enter** opens the **case file**: your route replays, every withdrawal checked against each sense, then the **ghost** replays the same night without leaving a thread.
 
 Say: "This is a heuristic correlation-risk score, not a probability. Each thread is a signal from public data, not proof."

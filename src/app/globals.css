@@ -496,6 +496,16 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
   .stage > .menu-btn, .round .menu-btn { height: 26px; font-size: 11px; padding: 0 8px; }
 }
 
+/* rewind: a tape running backwards */
+.stage.rewinding > .city { animation: rewindtape 0.9s steps(9) both; }
+@keyframes rewindtape {
+  0% { filter: saturate(0.2) contrast(1.4) hue-rotate(160deg); transform: skewX(-3deg) translateX(14px); }
+  50% { filter: saturate(0.4) contrast(1.25) hue-rotate(80deg); transform: skewX(2deg) translateX(-8px); }
+  100% { filter: none; transform: none; }
+}
+.rewind-fx { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); z-index: 6; font: 800 42px/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #fff; text-shadow: 3px 0 #e5484d, -3px 0 #4cc3ff; animation: rewindfx 0.9s steps(6) both; pointer-events: none; }
+@keyframes rewindfx { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
 /* medals */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .medal-coin { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font: 800 13px/1 var(--font-display); letter-spacing: -0.02em; color: #3a2606; background: radial-gradient(circle at 34% 30%, #ffe9a8, #f4b72a 52%, #b97a0c); box-shadow: inset 0 0 0 3px rgba(255, 245, 210, 0.55), inset 0 -4px 0 rgba(120, 70, 0, 0.35), 0 4px 14px rgba(244, 183, 42, 0.25); }
