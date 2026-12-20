@@ -18,9 +18,10 @@ interface Props {
   tip?: boolean; // campaign complete: offer the ZEC tip QR when an address is configured
   medals?: Medal[]; // earned by this night
   share?: string; // the spoiler-free text line (resultLine)
+  filed?: string[]; // what he added to his file on you tonight
 }
 
-export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [], share }: Props) {
+export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [], share, filed = [] }: Props) {
   const b = result.battle;
   const win = result.outcome === "victory";
   const fail = result.failureReasons[0];
@@ -146,6 +147,11 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
           <p className="purse">
             <span className="coin-dot" aria-hidden /> {purse} in your purse
           </p>
+          {filed.length > 0 && (
+            <p className="filed">
+              <b>Added to his file:</b> {filed.join(" · ")}
+            </p>
+          )}
           {fresh > 0 && (
             <ul className="new-medals" aria-label="New medals">
               {medals.map((m, i) => (

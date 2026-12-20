@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { noticeHabit } from "@/lib/dossier";
+import { EMPTY_DOSSIER, fileRound, noticeHabit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { freshAddress } from "@/lib/levels";
 import { RULE_POINTS } from "@/lib/rules";
@@ -58,6 +58,16 @@ function Caption({ shot, onNext, last }: { shot: Shot; onNext: () => void; last:
       <p className="caption-hint">{last ? "Click or press Enter to begin" : "Click or press Enter"}</p>
     </div>
   );
+}
+
+/** What this night added to his file, in his words. The next job is tuned against it. */
+function filedLines(steps: TxStep[], result: EvalResult): string[] {
+  const f = fileRound(EMPTY_DOSSIER, steps, result);
+  return [
+    ...(f.gaps.length ? [`you surfaced ${f.gaps[0]} ${f.gaps[0] === 1 ? "tick" : "ticks"} after the dive`] : []),
+    ...(f.margins.length ? [`${f.margins[0]} off the deposit`] : []),
+    ...(f.reused ? ["you went to a door he knows"] : []),
+  ];
 }
 
 export default function Round({ round, level, intro, ghost, skipIntro, onExit, onNext, onRetry }: Props) {
@@ -455,6 +465,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           storyBest={round.kind !== "job" ? bestBefore : undefined}
           wallet={balance(save)}
           share={resultLine(level.name, steps, result)}
+          filed={filedLines(steps, result)}
           medals={medalsBefore ? MEDALS.filter((m) => m.has(save) && !medalsBefore.includes(m.id)) : []}
           actions={verdictActions}
           tip={round.kind === "story" && !onNext && result.outcome === "victory"}
