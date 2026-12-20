@@ -3,7 +3,7 @@ import { solveLevel, type Solution } from "./solver";
 import type { LevelConfig } from "./types";
 
 /** Small seeded PRNG (mulberry32): the same seed always builds the same job. */
-function rng(seed: number) {
+export function rng(seed: number) {
   // Scramble the seed first: consecutive seeds would otherwise give near-identical first draws.
   let a = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
   a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35) >>> 0;

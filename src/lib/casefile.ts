@@ -99,3 +99,33 @@ export function explainFixes(level: LevelConfig, steps: TxStep[], result: EvalRe
     out.push(`Clean run. The ghost kept ${ghost.result.battle.kept} by paying fewer fees and splitting smarter.`);
   return out;
 }
+
+/** A withdrawal a sense did not link, but nearly did. Not evidence: he could not tie it. A sharper sense would have. */
+export interface CloseCall {
+  txId: string;
+  sense: RuleId;
+  text: string;
+}
+
+export function closeCalls(steps: TxStep[], result: EvalResult, level: LevelConfig, margin = 2): CloseCall[] {
+  const out: CloseCall[] = [];
+  const tol = level.amountTolerance;
+  const win = level.timingWindow;
+  for (const w of withdrawals(steps)) {
+    if (w.address === level.audit?.payeeAddress) continue; // that payment is meant to be seen
+    const earlier = deposits(steps).filter((d) => d.tick < w.tick);
+    if (!earlier.length) continue;
+    if (!linkTo(result, "AMOUNT_MATCH", w.id)) {
+      const d = earlier.reduce((x, y) => (Math.abs(w.amount - y.amount) < Math.abs(w.amount - x.amount) ? y : x));
+      const off = Math.abs(w.amount - d.amount);
+      if (off > tol && off <= tol + margin)
+        out.push({ txId: w.id, sense: "AMOUNT_MATCH", text: `${w.amount} at ${w.address} was ${off} from your ${d.amount} deposit. His Scale reaches ±${tol}; at ±${off} it would have matched them.` });
+    }
+    if (!linkTo(result, "TIMING_WINDOW", w.id)) {
+      const gap = Math.min(...earlier.map((d) => w.tick - d.tick));
+      if (gap > win && gap <= win + margin)
+        out.push({ txId: w.id, sense: "TIMING_WINDOW", text: `${w.address} opened ${gap} ticks after a dive. His Lamp watched ${win}; ${gap - win} more ${gap - win === 1 ? "tick" : "ticks"} of lamp and it would have caught it.` });
+    }
+  }
+  return out;
+}
