@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapt, EMPTY_DOSSIER, fileRound, habit } from "../src/lib/dossier";
+import { adapt, EMPTY_DOSSIER, fileRound, habit, noticeHabit } from "../src/lib/dossier";
 import { evaluateRound } from "../src/lib/evaluateRound";
 import { ROUTES } from "../src/lib/fixtures";
 import { dailyJob, dayNumber, makeJob } from "../src/lib/jobs";
@@ -74,6 +74,18 @@ describe("dossier: the Watcher learns your habits", () => {
     expect(level.amountTolerance).toBe(5);
     expect(adaptations.map((a) => a.field)).toEqual(["timingWindow", "amountTolerance"]);
     expect(glass.timingWindow).toBe(3); // the story level is untouched
+  });
+
+  it("notices when a withdrawal repeats a habit from his file", () => {
+    const route = (wait: number, amount: number) =>
+      buildSteps([{ kind: "shield", amount: 99 }, { kind: "wait", ticks: wait }, { kind: "unshield", amount, address: freshAddress(1) }], glass).steps;
+    const file = { ...EMPTY_DOSSIER, rounds: 2, gaps: [4, 4], margins: [5, 5] };
+    // every move takes a tick, so waiting 3 surfaces 4 ticks after the dive
+    expect(noticeHabit(file, route(3, 60))).toMatch(/^4 ticks/);
+    expect(noticeHabit(file, route(4, 94))).toMatch(/^5 lighter/);
+    expect(noticeHabit(file, route(4, 60))).toBeNull();
+    expect(noticeHabit(EMPTY_DOSSIER, route(3, 94))).toBeNull(); // no file yet
+    expect(noticeHabit(file, route(3, 60).slice(0, 2))).toBeNull(); // last move isn't a withdrawal
   });
 });
 

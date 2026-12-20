@@ -45,6 +45,23 @@ export function habit(xs: number[]): number | null {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
+/**
+ * What he says when your newest withdrawal repeats a habit from his file, or null.
+ * It got past him tonight, but a habit is a fingerprint, and the next job is tuned against it.
+ */
+export function noticeHabit(d: Dossier, steps: TxStep[]): string | null {
+  const w = steps[steps.length - 1];
+  if (!w || w.kind !== "unshield") return null;
+  const deps = steps.filter((s): s is ShieldStep => s.kind === "shield" && s.tick < w.tick);
+  if (!deps.length) return null;
+  const gap = Math.min(...deps.map((x) => w.tick - x.tick));
+  const margin = Math.min(...deps.map((x) => Math.abs(w.amount - x.amount)));
+  if (gap === habit(d.gaps)) return `${gap} ticks after the dive, like always. That goes in your file.`;
+  // a margin of 40 is a split, not a habit worth remarking on
+  if (margin <= 10 && margin === habit(d.margins)) return `${margin} lighter than it went in, again. I know your hand.`;
+  return null;
+}
+
 export interface Adaptation {
   field: "timingWindow" | "amountTolerance" | "maxRisk";
   from: number;

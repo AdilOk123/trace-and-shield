@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { noticeHabit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { freshAddress } from "@/lib/levels";
 import { RULE_POINTS } from "@/lib/rules";
@@ -164,7 +165,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       }, 1500);
       later(() => setEye("open"), 2600);
     } else {
-      say(idle, last.kind === "unshield" ? "calm" : "idle");
+      say(noticeHabit(save.dossier, r.steps) ?? idle, last.kind === "unshield" ? "calm" : "idle");
       if (last.kind === "unshield" && next.riskScore <= level.maxRisk) {
         // a clean surface: reward it, and let him look for you in the wrong places
         later(() => {

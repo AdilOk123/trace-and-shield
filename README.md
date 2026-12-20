@@ -33,7 +33,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins. If
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # 66 engine tests
+npm test        # 67 engine tests
 ```
 
 Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.
