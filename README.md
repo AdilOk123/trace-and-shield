@@ -27,6 +27,8 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 | ![Caught: three threads tie your withdrawal to your deposit](docs/screens/caught.jpg) | ![His view: the pool is ciphertext, the surface is a public ledger](docs/screens/vision.jpg) |
 | **Case file** | **Safehouse** |
 | ![Case file: each sense explains what it saw](docs/screens/casefile.jpg) | ![Safehouse: spend what you keep](docs/screens/safehouse.jpg) |
+| **Night 2, in the rain** | **Medals on the verdict** |
+| ![Night 2: rain, his Lamp counting down, the Scale holding a 98 ±5 weight](docs/screens/rain.jpg) | ![Three medals earned on the last night](docs/screens/medals.jpg) |
 
 <img src="docs/screens/card.png" alt="A shareable night card with an S stamp" width="480">
 
