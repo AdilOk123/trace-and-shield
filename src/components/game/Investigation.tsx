@@ -2,12 +2,16 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { closeCalls, explainFixes, senseChecks } from "@/lib/casefile";
 import { evaluateRound } from "@/lib/evaluateRound";
+import { method, type MethodItem, type Stage, type StageId } from "@/lib/method";
+import { debriefVoice, script } from "@/lib/narration";
 import { RULE_POINTS } from "@/lib/rules";
 import { RISK_DISCLAIMER } from "@/lib/scoring";
 import { watcherSenses } from "@/lib/senses";
 import type { Solution } from "@/lib/solver";
 import type { EvalResult, LevelConfig, RuleId, ShieldStep, TxStep, UnshieldStep } from "@/lib/types";
+import { buildSteps } from "@/lib/validation";
 import { SENSE } from "./City";
+import Narrator from "./Narrator";
 import { sfx } from "./sfx";
 
 interface Props {
@@ -22,6 +26,7 @@ interface Props {
 type Move = ShieldStep | UnshieldStep;
 type View = "his" | "auditor" | "yours";
 type Pick = { kind: "tx"; id: string } | { kind: "link"; rule: RuleId; from: string; to: string };
+type Route = "you" | "ghost";
 
 const ORDER: RuleId[] = ["ADDRESS_REUSE", "AMOUNT_MATCH", "TIMING_WINDOW"];
 const SHORT: Record<RuleId, string> = { ADDRESS_REUSE: "Eye", AMOUNT_MATCH: "Scale", TIMING_WINDOW: "Lamp" };
@@ -48,7 +53,34 @@ const press = (fn: () => void) => (e: KeyboardEvent) => {
 };
 
 /** The investigation terminal: the night as he reconstructs it, tick by tick, from public data only. */
-export default function Investigation({ level, steps, result, ghost, onClose, onReplay }: Props) {
+export default function Investigation(p: Props) {
+  const [route, setRoute] = useState<Route>("you");
+  const ghostSteps = useMemo(() => (p.ghost ? buildSteps(p.ghost.drafts, p.level).steps : null), [p.ghost, p.level]);
+  const voice = useMemo(() => debriefVoice(p.level), [p.level]);
+  const theGhost = route === "ghost" && p.ghost && ghostSteps;
+  return (
+    <>
+      <Board
+        key={route}
+        {...p}
+        steps={theGhost ? ghostSteps : p.steps}
+        result={theGhost ? p.ghost!.result : p.result}
+        route={route}
+        say={voice && route === "you" ? <Narrator voice={voice} lines={script(p.level).length} placement="file" /> : null}
+        onRoute={
+          p.ghost
+            ? (r) => {
+                setRoute(r);
+                sfx.click();
+              }
+            : undefined
+        }
+      />
+    </>
+  );
+}
+
+function Board({ level, steps, result, ghost, onClose, onReplay, route, onRoute, say }: Props & { route: Route; onRoute?: (r: Route) => void; say: ReactNode }) {
   const T = level.tickLimit;
   const moves = steps.filter((s): s is Move => s.kind === "shield" || s.kind === "unshield");
   const deps = moves.filter((s): s is ShieldStep => s.kind === "shield");
@@ -67,6 +99,10 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
 
   // his case as it stood at the playhead: the engine re-run on the night so far
   const known = useMemo(() => evaluateRound(steps.filter((s) => s.tick <= t), level), [steps, level, t]);
+  const before = useMemo(() => evaluateRound(steps.filter((s) => s.tick < t), level), [steps, level, t]);
+  const stages = useMemo(() => method(steps, result, level), [steps, result, level]);
+  const [stage, setStage] = useState<StageId | null>(null);
+  const [focus, setFocus] = useState<string[]>([]);
   const eyes = useMemo(() => new Set(watcherSenses(steps.filter((s) => s.tick <= t), level).eye), [steps, level, t]);
   const calls = useMemo(() => closeCalls(steps, result, level), [steps, result, level]);
   const lesson = useMemo(() => level.lesson || (ghost ? explainFixes(level, steps, result, ghost)[0] : "") || "", [level, ghost, steps, result]);
@@ -108,6 +144,31 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
 
   const select = (p: Pick) => {
     setPick(p);
+    setStage(null);
+    setFocus([]);
+    sfx.click();
+  };
+  const dim = (...ids: string[]) => focus.length > 0 && !ids.some((id) => focus.includes(id));
+
+  // what changed in his case at the playhead: the engine at this tick against the tick before
+  const had = new Set(before.triggeredRules.flatMap((r) => r.links.map((l) => `${r.ruleId}:${l.from}:${l.to}`)));
+  const news = known.triggeredRules.flatMap((r) =>
+    r.links.filter((l) => !had.has(`${r.ruleId}:${l.from}:${l.to}`)).map((l) => ({ r: r.ruleId, l, first: !before.triggeredRules.some((b) => b.ruleId === r.ruleId) })),
+  );
+  const now = moves.filter((m) => m.tick === t);
+  const keys = view !== "his" ? steps.filter((s) => s.kind === "disclose" && s.tick === t) : [];
+  const update = news.length
+    ? news.map((x) => `his ${SHORT[x.r]} ties ${x.l.to} to ${x.l.from}${x.first ? `, case +${RULE_POINTS[x.r]}` : ", same sense, no new points"}`).join("; ")
+    : now.length
+      ? `${now.map((m) => `${m.id} ${m.kind === "shield" ? "sinks" : "surfaces"} ${m.amount}`).join(", ")}; nothing he can tie`
+      : keys.length
+        ? ""
+        : "quiet on the surface";
+  const keyNote = keys.map((k) => (k.kind === "disclose" ? `the ${k.account} key goes to the auditor, in private` : "")).join("; ");
+  const openStage = (s: Stage) => {
+    const off = stage === s.id;
+    setStage(off ? null : s.id);
+    setFocus(off ? [] : [...new Set(s.items.flatMap((i) => i.txIds))]);
     sfx.click();
   };
 
@@ -137,7 +198,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
         <button className="act act-small" onClick={onClose}>
           ← Back
         </button>
-        <p className="kicker">Investigation terminal · {level.name}</p>
+        <p className="kicker">Investigation terminal · {level.name}{route === "ghost" ? " · the ghost's route" : ""}</p>
         <button className="act act-small" onClick={onReplay}>
           Replay in the city{ghost ? ", then the ghost" : ""}
         </button>
@@ -146,6 +207,12 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
       <section className="fx-lede">
         <div>
           <h1>{headline}</h1>
+          {route === "ghost" && (
+            <p className="fx-ghost-note">
+              <b>The ghost.</b> The solver&apos;s best route under tonight&apos;s three rules: lowest case, most kept. One way through, not the only right one.
+            </p>
+          )}
+          {say}
           {result.outcome === "failure" && !caught && (
             <p className="fx-fail">
               <b>The night failed.</b> {result.failureReasons.map((f) => f.message).join(" ")}
@@ -171,7 +238,32 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
 
       <div className="fx-body">
         <section className="fx-plate" aria-label="Timeline of the night">
+          <nav className="fx-method" aria-label="Work the case: the investigation method">
+            {stages.map((s, i) => {
+              const bad = s.items.some((it) => it.status === "broken" || it.status === "not-supported" || it.kind === "risk");
+              return (
+                <button key={s.id} className={`fx-step ${stage === s.id ? "on" : ""} ${bad && (s.id === "verify" || s.id === "controls" || s.id === "residual") ? "warn" : ""}`} onClick={() => openStage(s)} aria-pressed={stage === s.id} title={s.question}>
+                  <span className="mono">{i + 1}</span>
+                  {s.title}
+                </button>
+              );
+            })}
+          </nav>
           <div className="fx-tools">
+            {onRoute && (
+              <div className="fx-views fx-route" role="radiogroup" aria-label="Whose route">
+                {(
+                  [
+                    ["you", "Your night"],
+                    ["ghost", "The ghost"],
+                  ] as Array<[Route, string]>
+                ).map(([r, name]) => (
+                  <button key={r} role="radio" aria-checked={route === r} className={route === r ? "on" : ""} onClick={() => route !== r && onRoute(r)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="fx-views" role="radiogroup" aria-label="Whose view">
               {(
                 [
@@ -212,6 +304,10 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
             </label>
           </div>
 
+          <p className="fx-update mono" aria-live="polite" key={t}>
+            <b>tick {t}</b> {update}
+            {keyNote && <span className="fx-update-key">{update ? " · " : ""}{keyNote}</span>}
+          </p>
           <div className="fx-scroll">
           <svg viewBox={`0 0 ${VW} ${H}`} className={`fx-svg view-${view}`}>
             <defs>
@@ -235,7 +331,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
             {/* the Lamp: how long he watches the surface after each dive */}
             {deps
               .filter((d) => d.tick <= t)
-              .map((d) => {
+              .map((d, i) => {
                 const a = d.tick + 1;
                 const b = Math.min(T, d.tick + level.timingWindow);
                 if (a > T) return null;
@@ -243,7 +339,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
                   <g key={`lamp-${d.id}`} className="fx-lamp">
                     <rect x={X0 + colW * a} y={RIV1} width={colW * (b - a + 1)} height={H - RIV1} fill={HUE.TIMING_WINDOW} opacity={0.045} />
                     <line x1={X0 + colW * a} x2={X0 + colW * (b + 1)} y1={RIV1 + 3} y2={RIV1 + 3} stroke={HUE.TIMING_WINDOW} strokeOpacity={0.6} strokeWidth={2} />
-                    <text x={X0 + colW * a + 4} y={RIV1 + 15} className="fx-lamp-label">
+                    <text x={X0 + colW * a + 4} y={RIV1 + 15 + i * 12} className="fx-lamp-label">
                       Lamp on {d.id} · ticks {a}–{b}
                     </text>
                   </g>
@@ -297,7 +393,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
               a ? (
                 <g
                   key={`${a.r}-${a.l.from}-${a.l.to}`}
-                  className={`fx-link ${a.on ? "sel" : ""}`}
+                  className={`fx-link ${a.on ? "sel" : ""} ${dim(a.l.from, a.l.to) ? "dim" : ""}`}
                   role="button"
                   tabIndex={0}
                   aria-label={`${SENSE[a.r]} linked ${a.l.from} to ${a.l.to}`}
@@ -305,7 +401,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
                   onKeyDown={press(() => select({ kind: "link", rule: a.r, from: a.l.from, to: a.l.to }))}
                 >
                   <path d={a.d} className="fx-link-hit" />
-                  <path d={a.d} fill="none" stroke={HUE[a.r]} strokeWidth={a.on ? 3 : 2} className="fx-link-line" />
+                  <path d={a.d} fill="none" stroke={HUE[a.r]} strokeWidth={a.on ? 3 : 2} className="fx-link-line" pathLength={1} />
                   <g transform={`translate(${a.mx.toFixed(1)} ${a.my.toFixed(1)})`}>
                     <rect x={-24} y={-9} width={48} height={18} fill="#070b14" stroke={HUE[a.r]} strokeWidth={1} />
                     <text y={4} className="fx-badge" fill={HUE[a.r]}>
@@ -325,7 +421,7 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
               const call = calls.filter((c) => c.txId === m.id);
               const frozen = t >= T && result.battle.seizedTxIds.includes(m.id);
               return (
-                <g key={m.id} className={`fx-move ${sel ? "sel" : ""}`} role="button" tabIndex={0} aria-label={`${m.id}, ${m.kind === "shield" ? "dive" : "surface"} ${m.amount} at tick ${m.tick}`} onClick={() => select({ kind: "tx", id: m.id })} onKeyDown={press(() => select({ kind: "tx", id: m.id }))}>
+                <g key={m.id} className={`fx-move ${sel ? "sel" : ""} ${dim(m.id) ? "dim" : ""}`} role="button" tabIndex={0} aria-label={`${m.id}, ${m.kind === "shield" ? "dive" : "surface"} ${m.amount} at tick ${m.tick}`} onClick={() => select({ kind: "tx", id: m.id })} onKeyDown={press(() => select({ kind: "tx", id: m.id }))}>
                   <line x1={x} x2={x} y1={m.kind === "shield" ? y + 8 : RIV1} y2={m.kind === "shield" ? RIV0 : y - 8} className="fx-stem" />
                   {/* the hidden half */}
                   <g transform={`translate(${x} ${(RIV0 + RIV1) / 2})`}>
@@ -418,7 +514,11 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
           </ul>
         </section>
 
-        <Detail pick={pick} steps={steps} result={result} level={level} byId={byId} view={view} seen={seen} />
+        {stage ? (
+          <MethodPanel s={stages.find((s) => s.id === stage)!} focus={focus} onFocus={setFocus} />
+        ) : (
+          <Detail pick={pick} steps={steps} result={result} level={level} byId={byId} view={view} seen={seen} />
+        )}
       </div>
 
       <dl className="fx-debrief">
@@ -464,6 +564,50 @@ export default function Investigation({ level, steps, result, ghost, onClose, on
   );
 }
 
+/* ── one step of the method: facts, hypotheses with their evidence, controls, risk ── */
+
+const KIND: Record<MethodItem["kind"], string> = { fact: "On record", hypothesis: "Hypothesis", unknown: "Unknown", control: "Your control", risk: "Risk" };
+const STATUS: Record<NonNullable<MethodItem["status"]>, string> = { supported: "supported", "not-supported": "not supported", held: "held", broken: "failed" };
+
+function MethodPanel({ s, focus, onFocus }: { s: Stage; focus: string[]; onFocus: (ids: string[]) => void }) {
+  return (
+    <aside className="fx-detail fx-stage" aria-live="polite">
+      <p className="fx-d-kicker mono">{s.title}</p>
+      <h3 className="fx-q">{s.question}</h3>
+      <ul className="fx-items">
+        {s.items.map((it) => {
+          const on = it.txIds.length > 0 && it.txIds.length === focus.length && it.txIds.every((id) => focus.includes(id));
+          return (
+            <li key={it.text} className={`fx-item k-${it.kind} ${it.status ?? ""} ${on ? "on" : ""}`}>
+              <button onClick={() => onFocus(on ? [] : it.txIds)} disabled={!it.txIds.length} title={it.txIds.length ? "Show it on the timeline" : undefined}>
+                <span className="fx-item-kind mono">
+                  {KIND[it.kind]}
+                  {it.status && <em> · {STATUS[it.status]}</em>}
+                </span>
+                <span className="fx-item-text">{it.text}</span>
+              </button>
+              {!!it.for?.length && (
+                <ul className="fx-ev for">
+                  {it.for.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              )}
+              {!!it.against?.length && (
+                <ul className="fx-ev against">
+                  {it.against.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
+  );
+}
+
 /* ── the detail panel: one move or one link, measured against his senses ── */
 
 function Detail({ pick, steps, result, level, byId, view, seen }: { pick: Pick | null; steps: TxStep[]; result: EvalResult; level: LevelConfig; byId: Map<string, Move>; view: View; seen: (id: string) => boolean }) {
@@ -475,6 +619,7 @@ function Detail({ pick, steps, result, level, byId, view, seen }: { pick: Pick |
   const nearest = (w: UnshieldStep) => deps.reduce<ShieldStep | null>((b, d) => (!b || Math.abs(w.amount - d.amount) < Math.abs(w.amount - b.amount) ? d : b), null);
   const lastDive = (w: UnshieldStep) => deps.reduce<ShieldStep | null>((b, d) => (!b || w.tick - d.tick < w.tick - b.tick ? d : b), null);
   const checks = m.kind === "unshield" ? senseChecks(steps, result, level, m.id) : null;
+  const by = checks ? (Object.keys(checks) as (keyof typeof checks)[]).filter((k) => checks[k].fired).map((k) => ({ eye: "Eye", scale: "Scale", lamp: "Lamp" })[k]) : [];
   const near = m.kind === "unshield" ? nearest(m) : null;
   const dive = m.kind === "unshield" ? lastDive(m) : null;
   const link = pick.kind === "link" ? result.triggeredRules.find((r) => r.ruleId === pick.rule)?.links.find((l) => l.from === pick.from && l.to === pick.to) : undefined;
@@ -499,6 +644,11 @@ function Detail({ pick, steps, result, level, byId, view, seen }: { pick: Pick |
       <p className="fx-record mono">
         <span className="pub">PUBLIC</span> {pub}
       </p>
+      {checks && m.kind === "unshield" && m.address !== level.audit?.payeeAddress && (
+        <p className={`fx-hyp ${by.length ? "sup" : "not"}`}>
+          <span className="mono">HYPOTHESIS</span> {m.id} is yours: {by.length ? `supported by his ${by.join(" + ")}` : "nothing on record supports it"}
+        </p>
+      )}
       <p className="fx-record mono">
         <span className="hid">HIDDEN</span> {seen(m.id) ? `account ${m.account}` : view === "auditor" ? "not under the key" : "▒▒▒▒▒▒ only you know which account"}
       </p>

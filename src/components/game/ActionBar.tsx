@@ -104,7 +104,7 @@ export default function ActionBar(p: Props) {
             </span>
             <kbd>W</kbd>
           </button>
-          <button className="act act-small" onClick={p.onBuild} title="Build a new door the Eye has never seen">
+          <button className="act act-small act-door" onClick={p.onBuild} title="Build a new door the Eye has never seen">
             New door <kbd>R</kbd>
           </button>
         </div>
@@ -133,10 +133,10 @@ export default function ActionBar(p: Props) {
           Let the night pass <small>{state.ticksLeft} ticks left</small>
         </span>
         <div className="row">
-          <button className="act act-small" onClick={() => p.onWait(1)} disabled={state.ticksLeft < 1}>
+          <button className="act act-small act-wait" onClick={() => p.onWait(1)} disabled={state.ticksLeft < 1}>
             Wait 1 <kbd>1</kbd>
           </button>
-          <button className="act act-small" onClick={() => p.onWait(3)} disabled={state.ticksLeft < 3}>
+          <button className="act act-small act-wait" onClick={() => p.onWait(3)} disabled={state.ticksLeft < 3}>
             Wait 3 <kbd>3</kbd>
           </button>
         </div>

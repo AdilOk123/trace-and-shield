@@ -4,6 +4,8 @@ import { checkTerms, fulfilled } from "@/lib/cases";
 import { EMPTY_DOSSIER, fileRound, noticeHabit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { freshAddress } from "@/lib/levels";
+import { cueAfter, script, verdictVoice, type Voice } from "@/lib/narration";
+import { navigate, type HintLevel, type Point, type Situation } from "@/lib/navigator";
 import { RULE_POINTS } from "@/lib/rules";
 import { previewMove, watcherSenses } from "@/lib/senses";
 import type { Solution } from "@/lib/solver";
@@ -12,6 +14,8 @@ import { appendStep } from "@/lib/validation";
 import ActionBar from "./ActionBar";
 import CaseFile from "./CaseFile";
 import Investigation from "./Investigation";
+import Narrator, { speak } from "./Narrator";
+import Navigator from "./Navigator";
 import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
 import { earnedIds, MEDALS } from "./medals";
@@ -19,7 +23,7 @@ import { CAM, caseSky, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
 import { weatherOf } from "./layout";
 import { sfx, startDrone, stopDrone } from "./sfx";
 import { resultLine } from "./shareCard";
-import { balance, settleRound, useSave, type RoundKind } from "./store";
+import { balance, settleRound, updateSave, useSave, type RoundKind } from "./store";
 import Verdict from "./Verdict";
 
 type Phase = "intro" | "play" | "caught" | "escape" | "verdict" | "casefile" | "replay";
@@ -43,6 +47,7 @@ const linkKeys = (r: EvalResult) => new Set(r.triggeredRules.flatMap((x) => x.li
 function Caption({ shot, onNext, last }: { shot: Shot; onNext: () => void; last: boolean }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
+    if (shot.voice) speak(shot.voice);
     const id = setInterval(() => setShown((n) => (n >= shot.text.length ? n : n + 2)), 22);
     const auto = setTimeout(onNext, shot.text.length * 24 + 3200);
     return () => {
@@ -53,7 +58,7 @@ function Caption({ shot, onNext, last }: { shot: Shot; onNext: () => void; last:
   return (
     <div className={`caption who-${shot.who}`} onClick={onNext}>
       {shot.title && <p className="caption-title">{shot.title}</p>}
-      {shot.who === "watcher" && <p className="caption-who">The Watcher</p>}
+      {shot.who === "watcher" ? <p className="caption-who">The Watcher</p> : !shot.title && shot.voice && <p className="caption-who handler">Handler</p>}
       <p className="caption-text">
         {shot.text.slice(0, shown)}
         <span className="caret" />
@@ -98,6 +103,10 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const cityRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const lineKey = useRef(1);
+  const [voice, setVoice] = useState<{ v: Voice; n: number } | null>(null); // the handler's latest line
+  const heard = useRef<string[]>([]);
+  const [depth, setDepth] = useState<{ sit: Situation; n: HintLevel }>({ sit: "sink", n: 1 });
+  const voiceLines = script(level).length;
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -132,6 +141,17 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       : null;
 
   const say = (text: string, tone: Line["tone"] = "idle") => setLine({ text, tone, key: lineKey.current++ });
+  const narrate = (v: Voice | null) => v && setVoice({ v, n: lineKey.current++ });
+
+  // The navigator reads the move you are lined up to make. Closed, it costs nothing and says nothing.
+  const guide = save.guide && phase === "play" ? navigate(steps, level, { amount: surfAmt, address: destination, account }) : null;
+  const hintDepth: HintLevel = guide && depth.sit === guide.situation ? depth.n : 1;
+  const point: Point | null = guide?.hints[hintDepth - 1].point ?? null;
+  const deeper = () => guide && setDepth({ sit: guide.situation, n: Math.min(4, hintDepth + 1) as HintLevel });
+  const toggleGuide = () => {
+    updateSave((s) => ({ ...s, guide: !s.guide }));
+    sfx.click();
+  };
 
   const shake = () =>
     cityRef.current?.animate(
@@ -160,6 +180,11 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     const firedBefore = new Set(result.triggeredRules.map((x) => x.ruleId));
     const fresh = next.triggeredRules.filter((x) => x.links.some((l) => !seen.has(`${x.ruleId}:${l.from}:${l.to}`)));
     const transfer = last.kind === "shield" || last.kind === "unshield";
+    const cue = next.riskScore > level.maxRisk ? null : cueAfter(steps, r.steps, level, heard.current);
+    if (cue) {
+      heard.current.push(cue.id);
+      later(() => narrate(cue), fresh.length ? 3000 : transfer ? 1600 : 500); // after his taunt has landed, never over it
+    }
     setSteps(r.steps);
     if (!transfer) setShown(next);
 
@@ -218,6 +243,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       }, 2100);
       later(() => sfx.seize(), 2800);
       later(() => setPhase("verdict"), 5200);
+      later(() => narrate(verdictVoice(next, level)), 5600);
     }
   }
 
@@ -225,6 +251,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     if (phase !== "play" || busy) return;
     settle(steps, result);
     stopDrone();
+    later(() => narrate(verdictVoice(result, level)), result.outcome === "victory" ? 2700 : 400);
     if (result.outcome === "victory") {
       setPhase("escape");
       setEye("closed");
@@ -344,6 +371,8 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       else if (k === "3") act({ kind: "wait", ticks: 3 }, IDLE.wait);
       else if (k === "d" && level.availableActions.includes("disclose")) act({ kind: "disclose", account }, IDLE.disclose);
       else if (e.key === "Enter") finish();
+      else if (k === "n") toggleGuide();
+      else if (k === "h" && guide) deeper();
       else return;
       e.preventDefault();
     };
@@ -374,7 +403,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const seeing = (phase === "play" && vision) || !!current?.vision;
 
   return (
-    <main className={`round phase-${phase}`}>
+    <main className={`round phase-${phase}`} data-point={point ?? undefined}>
       <div className={`stage ${rewinding ? "rewinding" : ""}`} ref={cityRef}>
         {rewinding && (
           <p className="rewind-fx" aria-live="polite">
@@ -394,7 +423,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           eye={eye}
           warn={warn}
           camera={current?.cam ?? (phase === "caught" ? { x: 980, y: 380, z: 1.12 } : CAM.wide)}
-          spotlight={current?.spot ?? null}
+          spotlight={current?.spot ?? (point === "chests" ? "river" : point === "eye" || point === "scale" || point === "lamp" || point === "river" || point === "you" || point === "doors" ? point : null)}
           vision={seeing}
           tod={tod}
           weather={weather}
@@ -441,8 +470,15 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
             His view <kbd>V</kbd>
           </button>
         )}
+        {phase === "play" && (
+          <button className={`guide-btn ${save.guide ? "on" : ""}`} aria-pressed={save.guide} onClick={toggleGuide}>
+            Navigator <kbd>N</kbd>
+          </button>
+        )}
       </div>
 
+      {guide && <Navigator g={guide} depth={hintDepth} onDeeper={deeper} onClose={toggleGuide} />}
+      {voice && phase !== "intro" && <Narrator key={voice.n} voice={voice.v} lines={voiceLines} />}
       <ActionBar
         level={level}
         state={st}

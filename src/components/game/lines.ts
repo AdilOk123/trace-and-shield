@@ -1,5 +1,6 @@
 import type { Archetype, Case } from "@/lib/cases";
 import type { Adaptation } from "@/lib/dossier";
+import { briefing } from "@/lib/narration";
 import type { LevelConfig, Rank, RuleId } from "@/lib/types";
 import type { Camera } from "./City";
 import type { Tod } from "./cityKit";
@@ -25,6 +26,7 @@ export interface Shot {
   spot?: "eye" | "scale" | "lamp" | "river" | "you" | "doors";
   title?: string;
   vision?: boolean; // show the scene the way the public chain shows it
+  voice?: string; // narration id: plays its recording if one exists
 }
 
 export function storyIntro(index: number, l: LevelConfig): Shot[] {
@@ -48,13 +50,15 @@ export function storyIntro(index: number, l: LevelConfig): Shot[] {
       { cam: CAM.scale, who: "watcher", spot: "scale", text: `My Scale reads ±${l.amountTolerance}. Round numbers won't save you.` },
       { cam: CAM.wide, who: "narrator", text: `One thread is enough tonight: he catches you above ${l.maxRisk}. Surface ${l.targetPayout} within ${l.tickLimit} ticks.` },
     ];
-  return [
-    { cam: CAM.wide, who: "narrator", title: "Night 3 · Selective Audit", text: "Fog on the river. An honest job, for once. Mostly." },
-    { cam: CAM.doors, who: "narrator", spot: "doors", text: `The supplier needs ${l.audit?.requiredAmount}, and their auditor wants proof you paid.` },
-    { cam: CAM.river, who: "narrator", spot: "river", text: "You have two chests. A viewing key opens one chest to the auditor, privately. It shows everything in that chest." },
-    { cam: CAM.tower, who: "watcher", text: "Keys are handed over in private. I never see them. But if the auditor sees too much, your secret is out anyway." },
-    { cam: CAM.wide, who: "narrator", text: `Pay the supplier, keep ${l.targetPayout} for yourself, and prove only what you must. He catches you above ${l.maxRisk}.` },
+  // Night 3 is the fully narrated case: its briefing is the recording script in lib/narration.ts.
+  const frames: Pick<Shot, "cam" | "spot" | "title">[] = [
+    { cam: CAM.wide, title: "Night 3 · Selective Audit" },
+    { cam: CAM.doors, spot: "doors" },
+    { cam: CAM.river, spot: "river" },
+    { cam: CAM.tower },
+    { cam: CAM.wide },
   ];
+  return briefing(l).map((v, i) => ({ ...frames[i], who: v.who === "watcher" ? "watcher" : "narrator", text: v.text, voice: v.id }));
 }
 
 export function dailyIntro(l: LevelConfig, day: number): Shot[] {

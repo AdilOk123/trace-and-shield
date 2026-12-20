@@ -4,7 +4,7 @@ import type { Save } from "../src/components/game/store";
 import { NEW_OPERATION } from "../src/lib/cases";
 import { EMPTY_DOSSIER } from "../src/lib/dossier";
 
-const blank: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION };
+const blank: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION, voice: { audio: true, volume: 0.8, subtitles: true }, guide: false };
 
 describe("medals: read straight from the save", () => {
   it("a new player has none", () => {

@@ -16,10 +16,18 @@ export interface Save {
   muted: boolean;
   cases: Partial<Record<Archetype, number>>; // contracts fulfilled per case type; older saves start at none
   op: OperationState; // Operation: Three Bridges, carried between stages
+  voice: VoiceSettings; // the handler's narration
+  guide: boolean; // the navigator panel is open during play
+}
+
+export interface VoiceSettings {
+  audio: boolean; // play a line's recording when one exists
+  volume: number; // 0..1
+  subtitles: boolean;
 }
 
 const KEY = "trace-shield-save-v2";
-const DEFAULT: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION };
+const DEFAULT: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false, cases: {}, op: NEW_OPERATION, voice: { audio: true, volume: 0.8, subtitles: true }, guide: false };
 
 const listeners = new Set<() => void>();
 let cacheRaw: string | null = null;
@@ -69,6 +77,9 @@ export function useSave(): Save {
     () => DEFAULT,
   );
 }
+
+/** The save as it is right now, for event handlers and effects that must not re-run when it changes. */
+export const readSave = (): Save => load();
 
 export function updateSave(fn: (s: Save) => Save) {
   write(JSON.stringify(fn(load())));
