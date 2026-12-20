@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trace & Shield
 
-## Getting Started
+A stealth game about Zcash's shielded pool. The pool is a river: coins that sink are invisible. The Watcher sits in a tower above the city and sees every move at the surface. Sink your coins, wait, and surface them where he can't tie them back to you.
 
-First, run the development server:
+He has three senses, and all of them are drawn on screen:
+
+- **The Eye**: doors (addresses) he already links to you.
+- **The Scale**: every deposit's weight ± tolerance. Surface a similar amount and he matches it.
+- **The Lamp**: a searchlight that stays on for a few ticks after each deposit.
+
+If his case passes the limit, you're **caught**: he freezes the linked coins. If you stay invisible, you **vanish** and your coins earn a ghost bonus. After each night, the **case file** replays your route, then shows the **ghost** (the solver's best route) playing the same night without leaving a thread.
+
+- **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
+- **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.
+- **Safehouse**: spend what you keep on furniture, music, and the Scanner gadget.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # 63 engine tests
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Read more
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `docs/ENGINE.md`: the forensic engine, the solver, the senses, the dossier and the jobs.
+- `docs/DEMO_SCRIPT.md`: a 3-minute demo with real engine numbers.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The Watcher's case is a heuristic correlation-risk score from public signals, not the probability that anyone is identified.

@@ -1,47 +1,47 @@
 # Trace & Shield: 3-Minute Demo Script
 
-Every number below is real engine output: these are the routes in `src/lib/fixtures.ts`, checked by the tests. If the UI shows something different, the engine is right and the UI has a bug. Clear the vault first (fresh browser profile, or clear `localStorage`) so it starts at 0.
+Every number below is real engine output: the routes in `src/lib/fixtures.ts` and the solver's ghost routes, checked by the tests and replayed in the browser. If the UI shows something else, the engine is right and the UI has a bug. Start from a fresh browser profile (or clear `localStorage`) so the purse starts at 0.
 
-Keys during play: **S** shield, **W** withdraw, **R** new address, **1 / 3** wait, **D** give viewing key, **Enter** finish.
+Keys during a night: **S** sink, **W** surface, **R** new door, **1 / 3** wait, **D** give the viewing key, **Enter** end the night, **Esc** skip the intro.
 
-## 0:00–0:20 · Hook
+## 0:00–0:20 · Hook (hub screen)
 
-"Zcash can hide everything inside the shielded pool. People still get linked, though, by what they do at the edges. Trace & Shield is a duel: you move coins through the pool, the Watcher tries to tie them back to you. Get caught and he freezes your coins. Stay invisible and they earn interest."
+"Zcash's shielded pool is a river. Coins that sink are invisible. But you have to come up somewhere, and the Watcher in that tower sees every move at the surface. He has three senses, and you can see them all on screen."
 
-## 0:20–1:00 · Level 1, Glass Wallet: get caught
+Point at them: **the Eye** (red eyes over doors he already ties to you), **the Scale** (weights hanging from his arm: every deposit ± tolerance), **the Lamp** (a searchlight that stays on for a few ticks after each deposit).
 
-- Start. The briefing lists what the Watcher flags and his limit: caught above **60**.
-- **Max 99**, Shield. The coin sinks into the pool and the Watcher loses sight of it.
-- **Max 98**, Withdraw, back to the same address. Three red threads snap between tx-1 and tx-2: **+40 Address reuse, +35 Amount match, +25 Timing window**. Case **100 / 60**.
-- **Caught.** "The Watcher is freezing 98 of your coins." Verdict: rank **F**, seized **−98**, you keep **0**.
-- **See how I was caught**: every thread with its evidence, split into what is public, what he inferred, and what only an auditor sees.
+## 0:20–1:00 · Night 1, Glass Wallet: get caught
+
+- Press **Begin the first night**, then **Esc** to skip the cutscene.
+- **S**: 99 coins arc into the river and sink into the chest. The Scale now holds a **99 ±3** weight and the Lamp switches on.
+- **W**: surface 98 at your own door. Three red threads snap across the city: **+40 The Eye, +35 The Scale, +25 The Lamp**. Case **100 / 60**.
+- **Caught.** He pulls the sack up to the tower. Stamp **F**: 98 frozen, you keep **0**.
+- **Enter** opens the **case file**: your route replays, every withdrawal checked against each sense, then the **ghost** replays the same night without leaving a thread.
 
 Say: "This is a heuristic correlation-risk score, not a probability. Each thread is a signal from public data, not proof."
 
-## 1:00–1:25 · Level 1: retry and win
+## 1:00–1:30 · Night 1 again: the ghost's way
 
-- Try again. Shield 99, press **R** for a new address, withdraw 98 to `t1-fresh-1`.
-- Amount and timing still fire: **60 / 60**, exactly at the limit. Finish: rank **B, Survivor**. You keep **98**, but flagged coins earn no interest. "He'll be back."
+- **Try it the ghost's way**. Sink 99, **3** (wait 3; the Lamp goes dark), **R** new door, surface **55**, **R** again, surface **42**.
+- 55 and 42 are both outside the Scale's 96–102 band, the doors are fresh, and the Lamp is off. Case **0 / 60**.
+- **Enter**: the eye closes, **Vanished**. Stamp **S, Ghost**: surfaced 97, ghost bonus **+9**, keep **106**, and those coins land in your purse.
 
-## 1:25–2:00 · Level 2, The Timing Trap: the clean win
+(Shortcut version: surface 98 to one fresh door → **60 / 60**, exactly at the limit, rank **B**, keep 98.)
 
-- Limit **20**, so one signal is enough to lose.
-- Shield 98, wait **3**, split 50 + 44 to two fresh addresses: **Timing window +25**, caught at the inclusive edge, 50 seized.
-- Retry with wait **4** (Wait 3 + Wait 1). No thread at all. Rank **S, Ghost**: delivered 94, privacy interest **+9**, you keep **103**.
+## 1:30–2:10 · Night 3, Selective Audit
 
-## 2:00–2:45 · Level 3, Selective Audit
-
-- Two accounts, a supplier to pay 40, and an auditor who needs proof of it.
-- Naive: one account for everything, then hand over its viewing key. **Leaked**: the key also showed your private withdrawal.
-- Winning route:
-  - Shield 45 into **business** and 53 into **personal**.
-  - Pay supplier 40 from business, withdraw 49 from personal to a new address.
-  - **Give business viewing key** only. "They can read that account now. I still can't."
-- Case **25 / 35**. Rank **A, Shadow**, you keep **49**. Vault total **250**.
+- Two chests, **personal** and **business**, a supplier to pay 40, and an auditor who wants proof.
+- Ghost route: sink **44** into business and **54** into personal, wait 3, pay the supplier 40 from business, surface 30 + 22 from personal to two new doors, then **D**: give the auditor the **business** key only.
+- Case **0 / 35**, stamp **S**, keep **57**.
 
 Say: "A viewing key shows its whole account to the auditor, privately and off-chain. It proves what that account did. It doesn't prove who you are."
 
-## 2:45–3:00 · Close
+## 2:10–2:40 · Night jobs: he learns you
 
-- The title screen now shows the vault and a rank stamp on every level. If `NEXT_PUBLIC_ZCASH_ADDRESS` is set, the final verdict shows the ZIP-321 tip QR.
-- "A deterministic forensic engine, consequences you can feel, and an AI that narrates only real evidence. Thank you."
+- Back on the hub, the **Night jobs** card shows **his file on you**, built from your real rounds: how many ticks you usually wait, how far your amounts land from the deposit.
+- "He has tuned tonight's job against you": his Lamp stays lit longer if you always wait 3, and his Scale widens to your usual margin. Every job is proven winnable by the solver before you see it.
+
+## 2:40–3:00 · Safehouse and close
+
+- **Go home**: coins buy furniture for a dark room: lamps, a cat, a record player that plays music, and the **Scanner**, which shows before you surface exactly which of his senses would fire.
+- "A deterministic forensic engine, a Watcher who adapts to your habits, and a case file that shows exactly how the gap was closed. Thank you."

@@ -1,0 +1,84 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import { EMPTY_DOSSIER, fileRound, type Dossier } from "@/lib/dossier";
+import type { EvalResult, Rank, TxStep } from "@/lib/types";
+
+/** Everything the player keeps between visits. Local to this browser only. */
+export interface Save {
+  best: Record<string, { rank: Rank; kept: number }>; // story levels
+  paid: Record<string, number>; // story levels: most coins already paid out
+  earned: number;
+  spent: number;
+  owned: string[]; // safehouse items
+  dossier: Dossier;
+  jobs: number; // night jobs finished; also the next job's seed
+  muted: boolean;
+}
+
+const KEY = "trace-shield-save-v2";
+const DEFAULT: Save = { best: {}, paid: {}, earned: 0, spent: 0, owned: [], dossier: EMPTY_DOSSIER, jobs: 0, muted: false };
+
+const listeners = new Set<() => void>();
+let cacheRaw: string | null = null;
+let cache: Save = DEFAULT;
+
+function load(): Save {
+  const raw = localStorage.getItem(KEY);
+  if (raw === cacheRaw) return cache;
+  cacheRaw = raw;
+  try {
+    cache = raw ? { ...DEFAULT, ...JSON.parse(raw) } : DEFAULT;
+  } catch {
+    cache = DEFAULT;
+  }
+  return cache;
+}
+
+export function useSave(): Save {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    load,
+    () => DEFAULT,
+  );
+}
+
+export function updateSave(fn: (s: Save) => Save) {
+  localStorage.setItem(KEY, JSON.stringify(fn(load())));
+  listeners.forEach((l) => l());
+}
+
+export const balance = (s: Save) => s.earned - s.spent;
+
+const ORDER: Record<Rank, number> = { S: 3, A: 2, B: 1, F: 0 };
+
+export type RoundKind = { kind: "story"; index: number } | { kind: "job"; seed: number };
+
+/**
+ * Books a finished round and returns the coins paid out.
+ * Story levels pay only what beats your previous best haul, so replaying pays for improvement.
+ * Night jobs pay everything you kept. Every round goes into the Watcher's dossier.
+ */
+export function settleRound(round: RoundKind, levelId: string, steps: TxStep[], result: EvalResult): number {
+  const s = load();
+  const kept = result.battle.kept;
+  let payout = kept;
+  const next: Save = { ...s, dossier: fileRound(s.dossier, steps, result) };
+  if (round.kind === "story") {
+    payout = Math.max(0, kept - (s.paid[levelId] ?? 0));
+    next.paid = { ...s.paid, [levelId]: Math.max(kept, s.paid[levelId] ?? 0) };
+    const old = s.best[levelId];
+    const b = result.battle;
+    if (!old || ORDER[b.rank] > ORDER[old.rank] || (b.rank === old.rank && kept > old.kept)) {
+      next.best = { ...s.best, [levelId]: { rank: b.rank, kept } };
+    }
+  } else {
+    // A lost job stays on the board so it can be retried; a won one is replaced by the next.
+    next.jobs = s.jobs + (result.outcome === "victory" ? 1 : 0);
+  }
+  next.earned = s.earned + payout;
+  updateSave(() => next);
+  return payout;
+}
