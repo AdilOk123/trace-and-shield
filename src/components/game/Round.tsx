@@ -340,6 +340,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           {phase === "escape" && (
             <div className="escape" role="status">
               <p>Vanished</p>
+              {round.kind === "story" && !onNext && <p className="escape-sub">Three nights. He never caught up. The city has work for you now.</p>}
             </div>
           )}
         </City>

@@ -1,7 +1,8 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { EvalResult, LevelConfig } from "@/lib/types";
 import { FAIL_TITLE, PRAISE, RANK_TITLE } from "./lines";
+import { shareCard } from "./shareCard";
 import { sfx } from "./sfx";
 import { useTween } from "../useTween";
 import ZcashQRCode from "@/components/integrations/ZcashQRCode";
@@ -34,6 +35,28 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
   }, [payout]);
 
   const rain = Math.min(36, Math.ceil(payout / 4));
+  const [card, setCard] = useState<"idle" | "making" | "done" | "failed">("idle");
+  const saveCard = async () => {
+    setCard("making");
+    try {
+      await shareCard(
+        {
+          level: level.name,
+          rank: b.rank,
+          title,
+          headline: headline ?? "",
+          kept: b.kept,
+          case: result.riskScore,
+          limit: level.maxRisk,
+          threads: result.triggeredRules.reduce((n, r) => n + r.links.length, 0),
+        },
+        `trace-shield-${level.id}-${b.rank}.png`,
+      );
+      setCard("done");
+    } catch {
+      setCard("failed");
+    }
+  };
 
   return (
     <div className={`verdict ${win ? "win" : "loss"} rank-${b.rank}`} role="dialog" aria-modal="true" aria-label={`${title}: ${headline}`}>
@@ -113,6 +136,9 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
                 {a.label} {a.key && <kbd>{a.key}</kbd>}
               </button>
             ))}
+            <button className="act act-card" onClick={saveCard} disabled={card === "making"}>
+              {card === "making" ? "Drawing…" : card === "done" ? "Card saved" : card === "failed" ? "Couldn't draw the card" : "Save your card"}
+            </button>
           </div>
         </div>
       </div>

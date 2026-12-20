@@ -1,11 +1,12 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { habit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { makeJob, type Job } from "@/lib/jobs";
 import { LEVELS } from "@/lib/levels";
 import { buildSteps } from "@/lib/validation";
 import City from "./City";
+import { EYE, H as SCENE_H, W as SCENE_W } from "./layout";
 import { CATALOG } from "./Safehouse";
 import { setMuted, sfx } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
@@ -13,6 +14,8 @@ import { balance, updateSave, useSave } from "./store";
 const BACKDROP_LEVEL = LEVELS[0];
 const BACKDROP_STEPS = buildSteps([{ kind: "shield", amount: 60 }], BACKDROP_LEVEL).steps;
 const BACKDROP_RESULT = evaluateRound(BACKDROP_STEPS, BACKDROP_LEVEL);
+const HUB_CAM = { x: 800, y: 330, z: 1.08 };
+let coldOpenDone = false; // the cold open plays once per page load, not on every return to the hub
 
 interface Props {
   onStory: (index: number) => void;
@@ -34,11 +37,40 @@ export default function Hub({ onStory, onJob, onSafehouse }: Props) {
   const gap = habit(d.gaps);
   const margin = habit(d.margins);
 
+  const [cold] = useState(() => !coldOpenDone);
+  const [awake, setAwake] = useState(!cold);
+  useEffect(() => {
+    coldOpenDone = true;
+    if (awake) return;
+    const t = setTimeout(() => setAwake(true), 1300);
+    return () => clearTimeout(t);
+  }, [awake]);
+
+  // His eye follows your cursor. CSS variables, so the city never re-renders on mouse moves.
+  const cityRef = useRef<HTMLDivElement>(null);
+  const onMove = (e: React.PointerEvent) => {
+    const el = cityRef.current;
+    const svg = el?.querySelector("svg");
+    if (!el || !svg) return;
+    const r = svg.getBoundingClientRect();
+    const sx = ((e.clientX - r.left) / r.width) * SCENE_W;
+    const sy = ((e.clientY - r.top) / r.height) * SCENE_H;
+    const x = (sx - (SCENE_W / 2 - HUB_CAM.x * HUB_CAM.z)) / HUB_CAM.z;
+    const y = (sy - (SCENE_H / 2 - HUB_CAM.y * HUB_CAM.z)) / HUB_CAM.z;
+    el.style.setProperty("--gx", `${Math.max(-13, Math.min(13, (x - EYE.x) / 40))}px`);
+    el.style.setProperty("--gy", `${Math.max(-4, Math.min(8, (y - EYE.y) / 45))}px`);
+  };
+
   return (
-    <main className="hub">
-      <div className="hub-city" aria-hidden>
-        <City level={BACKDROP_LEVEL} steps={BACKDROP_STEPS} result={BACKDROP_RESULT} built={2} quiet camera={{ x: 800, y: 330, z: 1.08 }} />
+    <main className={`hub ${cold ? "cold" : ""}`} onPointerMove={onMove}>
+      <div className="hub-city" aria-hidden ref={cityRef}>
+        <City level={BACKDROP_LEVEL} steps={BACKDROP_STEPS} result={BACKDROP_RESULT} built={2} quiet camera={HUB_CAM} eye={awake ? "open" : "closed"} gaze />
       </div>
+      {cold && (
+        <p className="cold-whisper" aria-hidden>
+          Somebody is always watching the surface.
+        </p>
+      )}
       <div className="hub-shade" />
 
       <header className="hub-top">

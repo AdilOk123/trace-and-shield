@@ -51,6 +51,7 @@ interface Props {
   quiet?: boolean; // title-screen backdrop: no HUD-ish labels
   spotlight?: "eye" | "scale" | "lamp" | "river" | "you" | "doors" | null;
   vision?: boolean; // the Watcher's view: only what the public chain shows
+  gaze?: boolean; // the iris follows --gx / --gy set by the parent (the hub's cursor)
   onDoor?: (address: string) => void;
   onChest?: (account: string) => void;
   onBuild?: () => void;
@@ -518,7 +519,7 @@ export default function City(p: Props) {
   // the more he can prove, the wider he stares
   const proven = p.threads ?? result;
   const suspicion = clamp(proven.riskScore / Math.max(1, level.maxRisk), 0, 1);
-  const lid = eyeState === "closed" ? 1 : eyeState === "alert" ? 0.03 : 0.44 - 0.38 * suspicion;
+  const lid = eyeState === "closed" ? 1 : eyeState === "alert" ? 0.03 : p.quiet ? 0.3 : 0.44 - 0.38 * suspicion;
   const pupil = 7 + 4 * suspicion;
   const linked = new Set(proven.triggeredRules.flatMap((r) => r.links.flatMap((l) => [l.from, l.to])));
 
@@ -616,7 +617,12 @@ export default function City(p: Props) {
               <g className="eyeball">
                 <ellipse cx={EYE.x} cy={EYE.y} rx={46} ry={28} fill="#ebe5d2" />
                 <g className="eye-scan">
-                  <g style={{ transform: `translate(${lookX}px, ${lookY}px)`, transition: "transform 600ms cubic-bezier(0.22,1,0.36,1)" }}>
+                  <g
+                    style={{
+                      transform: p.gaze ? "translate(var(--gx, 0px), var(--gy, 2px))" : `translate(${lookX}px, ${lookY}px)`,
+                      transition: `transform ${p.gaze ? 180 : 600}ms cubic-bezier(0.22,1,0.36,1)`,
+                    }}
+                  >
                     <circle cx={EYE.x} cy={EYE.y} r={18} fill={eyeState === "alert" || warn.eye ? "#e5484d" : "#d99a14"} className="iris" />
                     <circle cx={EYE.x} cy={EYE.y} r={pupil} fill="#05070d" className="pupil" />
                     <circle cx={EYE.x - 5} cy={EYE.y - 6} r={3} fill="#fff" opacity={0.8} />
