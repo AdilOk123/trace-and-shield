@@ -17,6 +17,7 @@ interface Props {
   scale: ScaleMark[];
   preview: Preview;
   target: string; // human label of the selected door
+  destination: string; // its address, as the public chain will show it
   onDive: () => void;
   onSurface: () => void;
   onBuild: () => void;
@@ -87,6 +88,11 @@ export default function ActionBar(p: Props) {
         <button className="act act-dive" onClick={p.onDive} disabled={p.maxDive < 1}>
           Sink {p.maxDive < 1 ? "" : p.dive} <kbd>S</kbd>
         </button>
+        {p.maxDive >= 1 && (
+          <p className="exposure" title="What everyone will see on the public chain if you sink now. Which chest it lands in stays hidden.">
+            <span>public</span> {level.sourceAddress} → pool · {p.dive} · tick {state.tick} · fee {level.fees.shield}
+          </p>
+        )}
       </div>
 
       <div className="group">
@@ -98,11 +104,16 @@ export default function ActionBar(p: Props) {
             </span>
             <kbd>W</kbd>
           </button>
-          <button className="act act-small" onClick={p.onBuild} title="Build a new door the Eye has never seen">
+          <button className="act act-small act-door" onClick={p.onBuild} title="Build a new door the Eye has never seen">
             New door <kbd>R</kbd>
           </button>
         </div>
         <div className="foresight" aria-live="polite">
+          {p.maxSurface >= 1 && (
+            <p className="exposure" title="What everyone will see on the public chain if you surface now. Which deposit paid for it stays hidden.">
+              <span>public</span> pool → {p.destination} · {p.surface} · tick {state.tick} · fee {level.fees.unshield}
+            </p>
+          )}
           {p.maxSurface < 1 ? (
             <span className="calm">Nothing underwater yet</span>
           ) : !p.foresight ? (
@@ -122,10 +133,10 @@ export default function ActionBar(p: Props) {
           Let the night pass <small>{state.ticksLeft} ticks left</small>
         </span>
         <div className="row">
-          <button className="act act-small" onClick={() => p.onWait(1)} disabled={state.ticksLeft < 1}>
+          <button className="act act-small act-wait" onClick={() => p.onWait(1)} disabled={state.ticksLeft < 1}>
             Wait 1 <kbd>1</kbd>
           </button>
-          <button className="act act-small" onClick={() => p.onWait(3)} disabled={state.ticksLeft < 3}>
+          <button className="act act-small act-wait" onClick={() => p.onWait(3)} disabled={state.ticksLeft < 3}>
             Wait 3 <kbd>3</kbd>
           </button>
         </div>

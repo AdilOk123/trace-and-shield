@@ -79,8 +79,9 @@ function* routes(level: LevelConfig): Generator<StepDraft[]> {
  * The ghost route: the best winning route the engine can find for a level.
  * Deterministic. Used by the case-file replay ("here is how you slip past him")
  * and to prove generated night jobs are winnable. Returns null if no route wins.
+ * `accept` narrows the search to routes that also meet extra terms (see cases.ts).
  */
-export function solveLevel(level: LevelConfig): Solution | null {
+export function solveLevel(level: LevelConfig, accept?: (s: Solution) => boolean): Solution | null {
   let best: Solution | null = null;
   for (const drafts of routes(level)) {
     const { steps, error } = buildSteps(drafts, level);
@@ -88,6 +89,7 @@ export function solveLevel(level: LevelConfig): Solution | null {
     const result = evaluateRound(steps, level);
     if (result.outcome !== "victory") continue;
     const candidate = { drafts, result };
+    if (accept && !accept(candidate)) continue; // e.g. a case contract the engine itself does not score
     if (!best || beats(candidate, best)) best = candidate;
   }
   return best;

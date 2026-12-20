@@ -1,6 +1,10 @@
+import type { Archetype, Case } from "@/lib/cases";
 import type { Adaptation } from "@/lib/dossier";
+import { briefing } from "@/lib/narration";
 import type { LevelConfig, Rank, RuleId } from "@/lib/types";
 import type { Camera } from "./City";
+import type { Tod } from "./cityKit";
+import type { Weather } from "./layout";
 
 /** Flavor only. Every number shown comes from the level or the engine, never from here. */
 
@@ -22,6 +26,7 @@ export interface Shot {
   spot?: "eye" | "scale" | "lamp" | "river" | "you" | "doors";
   title?: string;
   vision?: boolean; // show the scene the way the public chain shows it
+  voice?: string; // narration id: plays its recording if one exists
 }
 
 export function storyIntro(index: number, l: LevelConfig): Shot[] {
@@ -45,13 +50,15 @@ export function storyIntro(index: number, l: LevelConfig): Shot[] {
       { cam: CAM.scale, who: "watcher", spot: "scale", text: `My Scale reads ±${l.amountTolerance}. Round numbers won't save you.` },
       { cam: CAM.wide, who: "narrator", text: `One thread is enough tonight: he catches you above ${l.maxRisk}. Surface ${l.targetPayout} within ${l.tickLimit} ticks.` },
     ];
-  return [
-    { cam: CAM.wide, who: "narrator", title: "Night 3 · Selective Audit", text: "Fog on the river. An honest job, for once. Mostly." },
-    { cam: CAM.doors, who: "narrator", spot: "doors", text: `The supplier needs ${l.audit?.requiredAmount}, and their auditor wants proof you paid.` },
-    { cam: CAM.river, who: "narrator", spot: "river", text: "You have two chests. A viewing key opens one chest to the auditor, privately. It shows everything in that chest." },
-    { cam: CAM.tower, who: "watcher", text: "Keys are handed over in private. I never see them. But if the auditor sees too much, your secret is out anyway." },
-    { cam: CAM.wide, who: "narrator", text: `Pay the supplier, keep ${l.targetPayout} for yourself, and prove only what you must. He catches you above ${l.maxRisk}.` },
+  // Night 3 is the fully narrated case: its briefing is the recording script in lib/narration.ts.
+  const frames: Pick<Shot, "cam" | "spot" | "title">[] = [
+    { cam: CAM.wide, title: "Night 3 · Selective Audit" },
+    { cam: CAM.doors, spot: "doors" },
+    { cam: CAM.river, spot: "river" },
+    { cam: CAM.tower },
+    { cam: CAM.wide },
   ];
+  return briefing(l).map((v, i) => ({ ...frames[i], who: v.who === "watcher" ? "watcher" : "narrator", text: v.text, voice: v.id }));
 }
 
 export function dailyIntro(l: LevelConfig, day: number): Shot[] {
@@ -124,3 +131,52 @@ export const SENSE_HINT: Record<RuleId, string> = {
   AMOUNT_MATCH: "amount match",
   TIMING_WINDOW: "timing",
 };
+
+const CASE_THREAT: Record<Archetype, (l: LevelConfig) => string> = {
+  quiet: () => "A small sum. Small sums get careless.",
+  payroll: () => "Three doors, three chances for you to slip. I only need one.",
+  lasttrain: (l) => `The night ends at tick ${l.tickLimit}. My lamp burns for ${l.timingWindow}. Do the arithmetic.`,
+  audit: () => "An auditor will get one key. Hand over the wrong one and I read everything in it.",
+  thin: (l) => `Every move costs you ${l.fees.unshield}. Spend them all dodging me and you'll come up short.`,
+  glass: () => "A payment shown in public, and everything else hidden. Show one coin too many and I have the rest.",
+  watcher: () => "I tuned this one myself.",
+  operation: () => "Three bridges. Whatever you leave me on the first, I bring to the second.",
+};
+
+/** A case from the board: the client's brief, then him, then the terms in plain numbers. */
+export function caseIntro(c: Case): Shot[] {
+  const l = c.level;
+  const terms = [
+    `Lamp ${l.timingWindow} ticks · Scale ±${l.amountTolerance} · caught above ${l.maxRisk} · ${l.tickLimit} ticks of night.`,
+    ...(c.terms.doors ? [`Contract: at least ${c.terms.doors} different doors. Fewer and the client pays no fee.`] : []),
+  ].join(" ");
+  return [
+    { cam: CAM.wide, who: "narrator", title: `${c.id} · ${c.title}${c.stage ? ` · stage ${c.stage.n} of ${c.stage.of}` : ""}`, text: c.objective },
+    ...c.intel.map((text) => ({ cam: CAM.tower, who: c.archetype === "watcher" ? ("watcher" as const) : ("narrator" as const), text })),
+    { cam: CAM.eye, who: "watcher", spot: "eye", text: CASE_THREAT[c.archetype](l) },
+    { cam: c.terms.doors ? CAM.doors : CAM.wide, who: "narrator", spot: c.terms.doors ? "doors" : undefined, text: terms },
+  ];
+}
+
+/** When, and under what sky, each case happens: the city shows it while you read the file. Cosmetic only. */
+export function caseSky(c: Case): [Tod, Weather] {
+  switch (c.archetype) {
+    case "payroll":
+      return ["day", "clear"];
+    case "audit":
+      return ["day", "fog"];
+    case "thin":
+      return ["dusk", "clear"];
+    case "glass":
+      return ["dusk", "fog"];
+    case "lasttrain":
+      return ["night", "rain"];
+    case "watcher":
+      return ["night", "clear"];
+    case "operation":
+      return [c.stage && c.stage.n > 1 ? "night" : "dusk", "rain"];
+    default:
+      return [(["day", "dusk", "night"] as const)[c.seed % 3], "clear"];
+  }
+}
+export const TOD_NAME: Record<Tod, string> = { day: "Daylight", dusk: "Sundown", night: "After dark" };
