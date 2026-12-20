@@ -1,5 +1,7 @@
 # Trace & Shield
 
+![The city at night, his tower watching](docs/screens/hub.jpg)
+
 A stealth game about Zcash's shielded pool. The pool is a river: coins that sink are invisible. The Watcher sits in a tower above the city and sees every move at the surface. Sink your coins, wait, and surface them where he can't tie them back to you.
 
 He has three senses, and all of them are drawn on screen:
@@ -12,14 +14,26 @@ If his case passes the limit, you're **caught**: he freezes the linked coins. If
 
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
 - **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.
+- **Daily night**: one seeded night per UTC day, the same for every player. Compare stamps.
+- **His view**: hold **V** at any time to see the city the way an on-chain observer does. The river becomes ciphertext, and every surface move turns into a public record (address, amount, tick).
+- **In real Zcash**: the case file maps each sense to the real chain: transparent addresses, the amount crossing the pool boundary, block time, and viewing keys.
 - **Safehouse**: spend what you keep on furniture, music, and the Scanner gadget.
+- **Night card**: save a 1200×630 card of your result to share.
+
+| Caught | His view (hold V) |
+|---|---|
+| ![Caught: three threads tie your withdrawal to your deposit](docs/screens/caught.jpg) | ![His view: the pool is ciphertext, the surface is a public ledger](docs/screens/vision.jpg) |
+| **Case file** | **Safehouse** |
+| ![Case file: each sense explains what it saw](docs/screens/casefile.jpg) | ![Safehouse: spend what you keep](docs/screens/safehouse.jpg) |
+
+<img src="docs/screens/card.png" alt="A shareable night card with an S stamp" width="480">
 
 ## Run it
 
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # 63 engine tests
+npm test        # 66 engine tests
 ```
 
 Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.

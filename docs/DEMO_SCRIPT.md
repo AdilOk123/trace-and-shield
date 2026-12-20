@@ -22,9 +22,11 @@ Say: "This is a heuristic correlation-risk score, not a probability. Each thread
 
 ## 1:00–1:30 · Night 1 again: the ghost's way
 
-- **Try it the ghost's way**. Sink 99, **3** (wait 3; the Lamp goes dark), **R** new door, surface **55**, **R** again, surface **42**.
+- **Try it the ghost's way**. Sink 99, then **hold V**: the city turns into his view. The river is scrolling ciphertext and your deposit is a public record card: *tx-1 · tick 0 · t1-glass-source → pool · 99 in*. Say: "This is what a chain explorer sees. Everything at the surface is public; nothing in the pool is."
+- Release V. **3** (wait 3; the Lamp goes dark), **R** new door, surface **55**, **R** again, surface **42**. A beat after each one, **Unseen 55 surfaced** pops while his eye searches and finds nothing.
 - 55 and 42 are both outside the Scale's 96–102 band, the doors are fresh, and the Lamp is off. Case **0 / 60**.
 - **Enter**: the eye closes, **Vanished**. Stamp **S, Ghost**: surfaced 97, ghost bonus **+9**, keep **106**, and those coins land in your purse.
+- **Save your card**: a 1200×630 PNG of the night, ready to post.
 
 (Shortcut version: surface 98 to one fresh door → **60 / 60**, exactly at the limit, rank **B**, keep 98.)
 
@@ -40,6 +42,7 @@ Say: "A viewing key shows its whole account to the auditor, privately and off-ch
 
 - Back on the hub, the **Night jobs** card shows **his file on you**, built from your real rounds: how many ticks you usually wait, how far your amounts land from the deposit.
 - "He has tuned tonight's job against you": his Lamp stays lit longer if you always wait 3, and his Scale widens to your usual margin. Every job is proven winnable by the solver before you see it.
+- The **Daily** card next to it: one night per UTC day, the same for every player, so friends can compare stamps.
 
 ## 2:40–3:00 · Safehouse and close
 

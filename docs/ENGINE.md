@@ -79,6 +79,7 @@ Five more pure modules sit on top of the engine. They never score anything thems
 | `senses.ts` · `previewMove(steps, draft, level)` | Runs a draft move through the real engine and says which rules it would fire. It powers the Scanner gadget. |
 | `dossier.ts` · `fileRound`, `adapt` | The Watcher's **file on you**. After each round he records the gap between deposit and withdrawal, how far withdrawals land from deposits, address reuse and how often you're caught. `adapt` widens the timing window to your usual gap, the tolerance to your usual margin, and tightens or loosens the limit. Habits need at least 2 data points (median of the last 3). |
 | `jobs.ts` · `makeJob(seed, dossier)` | **Night jobs**: endless seeded levels (eight clients, 30% audit jobs). The job is tuned with `adapt`, then proven solvable by `solveLevel`. If the tuned level has no solution, it drops one adaptation at a time and then falls back to the base level, so every job is winnable. Deterministic per seed. |
+| `jobs.ts` · `dailyJob(day)`, `dayNumber(now)` | The **daily night**: `makeJob` with a seed from the UTC day number and an empty dossier, so every player gets the same night that day. Day 1 is 2026-12-20 UTC. Best stamps are stored under the level id `daily-N`. |
 | `casefile.ts` · `senseChecks`, `explainFixes` | The **case file** after a round: for each withdrawal, whether the Eye, Scale and Lamp fired and why, and a short list of what the ghost did differently ("The Scale: your 98 weighed like your 99 deposit (±3). The ghost surfaced 55 + 42…"). |
 
 The AI part: the Watcher's report comes from `POST /api/watcher`, which only narrates the engine's evidence. The "AI" opponent is the dossier: it learns your habits from real rounds and retunes the next job against them.
@@ -130,6 +131,6 @@ npm i -D vitest @types/node@^22   # one-time; Adil adds "test": "vitest run" to 
 npm test
 ```
 
-vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 63 tests pass.
+vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 66 tests pass.
 
 The test files are `tests/rules.test.ts`, `tests/evaluateRound.test.ts`, `tests/levels.test.ts` and `tests/ghost.test.ts` (solver, senses, preview, dossier, jobs, case file). They cover rule boundaries, multiple rules at once, the `maxRisk` threshold, invalid and hand-edited steps, budget exhaustion, a successful audit, over-disclosure and determinism.
