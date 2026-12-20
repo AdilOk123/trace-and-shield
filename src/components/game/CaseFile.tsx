@@ -9,6 +9,7 @@ import { buildSteps } from "@/lib/validation";
 import City, { SENSE } from "./City";
 import { CAM } from "./lines";
 import { sfx } from "./sfx";
+import { speak, stopVoice } from "@/lib/voice";
 
 interface Props {
   level: LevelConfig;
@@ -162,6 +163,20 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
       live = false;
     };
   }, [result]);
+
+  // Read the Watcher's report aloud on the summary screen.
+  useEffect(() => {
+    if (part !== "end" || !report) return;
+    const text = report.narration.replace(
+      /ADDRESS_REUSE|AMOUNT_MATCH|TIMING_WINDOW/g,
+      (id) => SENSE[id as keyof typeof SENSE] ?? id,
+    );
+    const t = setTimeout(() => speak(text, { pitch: 0.7 }), 600);
+    return () => {
+      clearTimeout(t);
+      stopVoice();
+    };
+  }, [part, report]);
 
   const fixes = ghost ? explainFixes(level, steps, result, ghost) : [];
   const threads = (r: EvalResult) => r.triggeredRules.reduce((n, x) => n + x.links.length, 0);

@@ -1,5 +1,7 @@
 "use client";
+import { useEffect } from "react";
 import { RULE_POINTS } from "@/lib/rules";
+import { speak } from "@/lib/voice";
 import type { TermCheck } from "@/lib/cases";
 import type { EvalResult, LevelConfig, RuleId } from "@/lib/types";
 import { SENSE } from "./City";
@@ -23,6 +25,10 @@ export default function Hud({ level, result, line, hits, terms = [] }: { level: 
   const fired = new Set(result.triggeredRules.map((r) => r.ruleId));
   const ratio = risk / level.maxRisk;
   const s = result.state;
+  // The Watcher taunts aloud when a sense fires (idle chatter stays silent).
+  useEffect(() => {
+    if (line && line.tone === "hit") speak(line.text, { pitch: 0.7 });
+  }, [line]);
   return (
     <>
       <div className={`case-panel ${ratio > 1 ? "over" : ratio >= 0.66 ? "close" : ""}`}>
