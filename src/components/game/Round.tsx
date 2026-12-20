@@ -12,6 +12,7 @@ import ActionBar from "./ActionBar";
 import CaseFile from "./CaseFile";
 import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
+import { earnedIds, MEDALS } from "./medals";
 import { CAM, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
 import { sfx, startDrone, stopDrone } from "./sfx";
 import { balance, settleRound, useSave, type RoundKind } from "./store";
@@ -76,6 +77,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const [busy, setBusy] = useState(false);
   const [payout, setPayout] = useState(0);
   const [bestBefore, setBestBefore] = useState<number | undefined>(undefined);
+  const [medalsBefore, setMedalsBefore] = useState<string[] | null>(null);
   const [vision, setVision] = useState(false); // hold V: see the night the way the public chain shows it
   const cityRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
@@ -114,6 +116,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
 
   function settle(s: TxStep[], r: EvalResult) {
     if (round.kind !== "job") setBestBefore(save.paid[level.id] ?? 0);
+    setMedalsBefore(earnedIds(save));
     setPayout(settleRound(round, level.id, s, r));
   }
 
@@ -414,6 +417,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           payout={payout}
           storyBest={round.kind !== "job" ? bestBefore : undefined}
           wallet={balance(save)}
+          medals={medalsBefore ? MEDALS.filter((m) => m.has(save) && !medalsBefore.includes(m.id)) : []}
           actions={verdictActions}
           tip={round.kind === "story" && !onNext && result.outcome === "victory"}
         />

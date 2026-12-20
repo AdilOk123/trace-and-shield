@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { EvalResult, LevelConfig } from "@/lib/types";
 import { FAIL_TITLE, PRAISE, RANK_TITLE } from "./lines";
+import type { Medal } from "./medals";
 import { shareCard } from "./shareCard";
 import { sfx } from "./sfx";
 import { useTween } from "../useTween";
@@ -15,9 +16,10 @@ interface Props {
   wallet: number;
   actions: Array<{ label: string; onClick: () => void; primary?: boolean; key?: string }>;
   tip?: boolean; // campaign complete: offer the ZEC tip QR when an address is configured
+  medals?: Medal[]; // earned by this night
 }
 
-export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip }: Props) {
+export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [] }: Props) {
   const b = result.battle;
   const win = result.outcome === "victory";
   const fail = result.failureReasons[0];
@@ -33,6 +35,13 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
     const t3 = setTimeout(() => (payout > 0 ? sfx.coin() : undefined), 1750);
     return () => [t1, t2, t3].forEach(clearTimeout);
   }, [payout]);
+
+  const fresh = medals.length;
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => sfx.medal(), 2300);
+    return () => clearTimeout(t);
+  }, [fresh]);
 
   const rain = Math.min(36, Math.ceil(payout / 4));
   const [card, setCard] = useState<"idle" | "making" | "done" | "failed">("idle");
@@ -130,6 +139,20 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
           <p className="purse">
             <span className="coin-dot" aria-hidden /> {purse} in your purse
           </p>
+          {fresh > 0 && (
+            <ul className="new-medals" aria-label="New medals">
+              {medals.map((m, i) => (
+                <li key={m.id} style={{ animationDelay: `${2200 + i * 260}ms` }}>
+                  <span className="medal-coin" aria-hidden>
+                    {m.glyph}
+                  </span>
+                  <span>
+                    <small>New medal</small> <b>{m.name}</b> <span className="medal-line">{m.line}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="verdict-actions">
             {actions.map((a) => (
               <button key={a.label} className={`act ${a.primary ? "act-primary" : ""}`} onClick={a.onClick}>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { LEVELS } from "@/lib/levels";
+import { earnedIds, MEDALS } from "./medals";
 import { sfx, stopMusic, toggleMusic } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
 
@@ -304,13 +305,18 @@ export default function Safehouse({ onBack }: { onBack: () => void }) {
   const owned = new Set(save.owned);
   const [fresh, setFresh] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [freshMedal, setFreshMedal] = useState<string | null>(null);
   useEffect(() => () => stopMusic(), []);
 
   function buy(item: Item) {
     if (owned.has(item.id) || purse < item.price) return;
-    updateSave((s) => ({ ...s, spent: s.spent + item.price, owned: [...s.owned, item.id] }));
+    const next = { ...save, spent: save.spent + item.price, owned: [...save.owned, item.id] };
+    const medal = earnedIds(next).find((id) => !earnedIds(save).includes(id)) ?? null;
+    updateSave(() => next);
     setFresh(item.id);
+    setFreshMedal(medal);
     sfx.buy();
+    if (medal) setTimeout(() => sfx.medal(), 380);
   }
 
   const ranks = LEVELS.map((l) => save.best[l.id]?.rank ?? null);
@@ -330,6 +336,27 @@ export default function Safehouse({ onBack }: { onBack: () => void }) {
             <span className="coin-dot" aria-hidden /> {purse}
           </p>
         </header>
+        <section className="medal-case" aria-label="Medals">
+          <h2>
+            Medals <small>{MEDALS.filter((m) => m.has(save)).length} / {MEDALS.length}</small>
+          </h2>
+          <ul className="medal-grid">
+            {MEDALS.map((m) => {
+              const got = m.has(save);
+              return (
+                <li key={m.id} className={`${got ? "got" : ""} ${m.id === freshMedal ? "fresh" : ""}`} title={m.line}>
+                  <span className="medal-coin" aria-hidden>
+                    {got ? m.glyph : "?"}
+                  </span>
+                  <span className="medal-name">{m.name}</span>
+                  <span className="sr-only">
+                    {got ? "earned" : "not yet"}: {m.line}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
         <ul>
           {CATALOG.map((item) => {
             const have = owned.has(item.id);

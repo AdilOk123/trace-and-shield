@@ -110,6 +110,10 @@ export const sfx = {
     [784, 988, 1175].forEach((f, i) => tone(f, 0.18, "triangle", 0.12, i * 0.06));
     tone(1568, 0.3, "sine", 0.08, 0.2);
   },
+  medal: () => {
+    [659, 880, 1047, 1319].forEach((f, i) => tone(f, 0.22, "triangle", 0.12, i * 0.08));
+    tone(1760, 0.5, "sine", 0.07, 0.34);
+  },
   tick: () => tone(1900, 0.03, "square", 0.04),
   whoosh: () => noise(0.5, 0.18, 300, 0, "bandpass", 3000),
   heartbeat: () => {
