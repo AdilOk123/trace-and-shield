@@ -37,7 +37,7 @@ Everything below is built on these outputs. Nothing new was added to `types.ts`.
   - Moment lines play at a first discovery, a first link, a clean or over-disclosing key, and the verdict, plus a debrief line. Each line is spoken once.
   - A line arrives after the Watcher's taunt, never over it.
   - Controls: subtitles, replay, fold away, voice on or off, and volume.
-  - **No audio exists yet.** `RECORDED` is empty, so the game says "0 of 14 lines recorded" and plays nothing. A test fails if `RECORDED` names a missing file.
+  - **The audio is a synthetic stand-in**: Windows' built-in voice, rendered offline, for the handler's 13 lines. The voice settings label it as synthetic, and the Watcher stays text-only. A human take dropped into `public/narration/` replaces it line by line. Tests fail if a listed take is missing, or if a synthetic take is given to anyone but the handler.
 - **Investigation method** (`src/lib/method.ts`, the rail in `Investigation.tsx`). Eight steps, each built from this night's data:
   - Assets, adversary and observables.
   - Hypotheses: one per withdrawal he could pin on you, plus "the auditor learns only the payment".
@@ -64,7 +64,7 @@ Everything below is built on these outputs. Nothing new was added to `types.ts`.
 | **Difficulty tiers** (Foundation, Intermediate, Advanced, Expert) that change the reasoning, not just the numbers | Only one case was finished properly. The existing progression maps onto the tiers loosely: Night 1 has one sense at a time and one chest; Night 2 combines the senses; Night 3 adds two observers with conflicting needs; Operation: Three Bridges is multi-stage with a Watcher that adapts through `dossier.adapt`. But no case has tiered variants. | Per-tier `LevelConfig` variants and navigator wording for each tier. Engine-side, Expert would need the decoy traffic below. |
 | **Decoy traffic and competing explanations** (other people's withdrawals at the surface, so a link means "someone, maybe you") | The engine's public record contains only the player's moves. Faking strangers in the UI would put evidence on screen that the engine never produced. | Other parties' `ObservedTx` in the evaluation, and rules that score candidate owners. That's a change to `types.ts`, which needs all three of us to agree. |
 | **Conflicting evidence** (two senses pointing at different owners) | Same reason: every link the engine makes points at the player. | The same candidate-owner model. |
-| **Recorded human voice** | Nobody has recorded it yet. | One afternoon with a microphone and `docs/NARRATION.md`. |
+| **Recorded human voice** | Nobody has recorded it yet; a synthetic stand-in plays in the meantime. | One afternoon with a microphone and `docs/NARRATION.md`. |
 
 ## How to check it yourself
 

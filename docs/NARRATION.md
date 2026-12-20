@@ -1,6 +1,6 @@
 # Narration: recording script for Night 3, "Selective Audit"
 
-The game currently ships these lines as **subtitles only**. No line plays audio until a person records it. We will not use synthetic voices in place of a person.
+**Current audio: a synthetic stand-in.** The handler's 13 lines play a voice rendered offline by the speech engine built into Windows (Zira), stored as `public/narration/synthetic/<id>.wav`. The game's voice settings say plainly that these are synthetic, and we never present them as a person. The Watcher's line has no audio: he only ever speaks in text. A human recording of a line always replaces the synthetic one.
 
 ## Voices
 
@@ -14,7 +14,7 @@ One person per voice for the whole game, so the player learns to trust one of th
 ## How to deliver a recording
 
 1. Record each line below as its own file, named by its id: `public/narration/<id>.mp3`. Use mono, 44.1 kHz, about −16 LUFS, with 150 ms of silence at each end.
-2. Add the id to `RECORDED` in `src/lib/narration.ts`.
+2. Add the id to `RECORDED` in `src/lib/narration.ts`. The human take then replaces the synthetic one.
 3. Run `npm test`. The narration test fails if `RECORDED` names a file that doesn't exist.
 
 The game then plays the file whenever the line appears. The player can mute it, change the volume, turn subtitles off and replay the line. Audio never blocks play, and the subtitle stays the source of truth.

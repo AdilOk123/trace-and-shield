@@ -14,7 +14,7 @@ import { appendStep } from "@/lib/validation";
 import ActionBar from "./ActionBar";
 import CaseFile from "./CaseFile";
 import Investigation from "./Investigation";
-import Narrator, { speak } from "./Narrator";
+import Narrator, { hush, speak } from "./Narrator";
 import Navigator from "./Navigator";
 import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
@@ -46,15 +46,30 @@ const linkKeys = (r: EvalResult) => new Set(r.triggeredRules.flatMap((x) => x.li
 /** Typewriter caption for cutscenes. Advances itself after the line has had time to be read. */
 function Caption({ shot, onNext, last }: { shot: Shot; onNext: () => void; last: boolean }) {
   const [shown, setShown] = useState(0);
+  const next = useRef(onNext);
   useEffect(() => {
-    if (shot.voice) speak(shot.voice);
+    next.current = onNext;
+  });
+  // A voiced line advances when the voice ends; a silent one after it has had time to be read.
+  useEffect(() => {
     const id = setInterval(() => setShown((n) => (n >= shot.text.length ? n : n + 2)), 22);
-    const auto = setTimeout(onNext, shot.text.length * 24 + 3200);
+    let auto = 0;
+    const advance = (ms: number) => {
+      clearTimeout(auto);
+      auto = window.setTimeout(() => next.current(), ms);
+    };
+    const read = shot.text.length * 24 + 3200;
+    const a = shot.voice ? speak(shot.voice) : null;
+    if (a) {
+      a.addEventListener("ended", () => advance(700));
+      a.addEventListener("error", () => advance(read));
+    } else advance(read);
     return () => {
       clearInterval(id);
       clearTimeout(auto);
+      hush();
     };
-  }, [shot, onNext]);
+  }, [shot]);
   return (
     <div className={`caption who-${shot.who}`} onClick={onNext}>
       {shot.title && <p className="caption-title">{shot.title}</p>}

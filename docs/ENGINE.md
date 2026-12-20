@@ -136,6 +136,6 @@ npm i -D vitest @types/node@^22   # one-time; Adil adds "test": "vitest run" to 
 npm test
 ```
 
-vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 98 tests pass.
+vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 99 tests pass.
 
 The test files are `tests/rules.test.ts`, `tests/evaluateRound.test.ts`, `tests/levels.test.ts` `tests/ghost.test.ts` (solver, senses, preview, dossier, jobs, case file), and `tests/navigator.test.ts`, `tests/method.test.ts` and `tests/narration.test.ts` for the learning layer. They cover rule boundaries, multiple rules at once, the `maxRisk` threshold, invalid and hand-edited steps, budget exhaustion, a successful audit, over-disclosure and determinism.

@@ -1,20 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { NARRATOR, RECORDED, type Voice } from "@/lib/narration";
+import { audioOf, NARRATOR, RECORDED, SYNTHETIC, type Voice } from "@/lib/narration";
 import { readSave, updateSave, useSave, type VoiceSettings } from "./store";
 
 let playing: HTMLAudioElement | null = null;
 
-/** Plays a line's human recording, if there is one and the player wants audio. Never synthesises one. */
-export function speak(id: string) {
+/** Plays a line's audio if it has any and the player wants it. Returns the element so a cutscene can wait for it. */
+export function speak(id: string): HTMLAudioElement | null {
   playing?.pause();
   playing = null;
-  const v = readSave().voice;
-  if (!RECORDED.has(id) || !v.audio || v.volume <= 0) return;
-  playing = new Audio(`/narration/${id}.mp3`);
-  playing.volume = v.volume;
-  playing.play().catch(() => {}); // blocked autoplay is fine: the subtitle carries the line
+  const s = readSave();
+  const take = audioOf(id);
+  if (!take || !s.voice.audio || s.voice.volume <= 0 || s.muted) return null;
+  const a = new Audio(take.src);
+  a.volume = s.voice.volume;
+  a.play().catch(() => a.dispatchEvent(new Event("error"))); // blocked autoplay: the subtitle carries the line
+  playing = a;
+  return a;
 }
 
 export function hush() {
@@ -84,7 +87,7 @@ export default function Narrator({ voice, lines, placement = "stage" }: { voice:
             <input type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => setVoice({ volume: Number(e.target.value) })} />
           </label>
           <p className="voice-note">
-            {RECORDED.size} of {lines} lines recorded.{RECORDED.size < lines ? " Until a person records the rest, those lines are subtitles only." : ""}
+            {RECORDED.size} of {lines} lines recorded by a person. {SYNTHETIC.size} use a synthetic stand-in voice (Windows, rendered offline) until then; the Watcher&apos;s line is text only.
           </p>
         </div>
       )}

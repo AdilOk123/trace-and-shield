@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateRound } from "../src/lib/evaluateRound";
 import { ROUTES } from "../src/lib/fixtures";
 import { LEVELS } from "../src/lib/levels";
-import { cueAfter, debriefVoice, RECORDED, script, verdictVoice } from "../src/lib/narration";
+import { audioOf, cueAfter, debriefVoice, RECORDED, script, SYNTHETIC, verdictVoice } from "../src/lib/narration";
 import { buildSteps } from "../src/lib/validation";
 
 const audit = LEVELS[2];
@@ -56,5 +56,16 @@ describe("narration", () => {
       expect(ids.has(id)).toBe(true);
       expect(existsSync(`public/narration/${id}.mp3`)).toBe(true);
     }
+  });
+
+  it("voices only the handler, says which takes are synthetic, and lets a human take win", () => {
+    const lines = script(audit);
+    for (const id of SYNTHETIC) {
+      const line = lines.find((l) => l.id === id);
+      expect(line?.who).toBe("handler");
+      expect(existsSync(`public/narration/synthetic/${id}.wav`)).toBe(true);
+      expect(audioOf(id)).toEqual(RECORDED.has(id) ? { src: `/narration/${id}.mp3`, human: true } : { src: `/narration/synthetic/${id}.wav`, human: false });
+    }
+    expect(lines.filter((l) => l.who === "watcher").every((l) => audioOf(l.id) === null)).toBe(true);
   });
 });

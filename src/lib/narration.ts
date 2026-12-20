@@ -20,8 +20,21 @@ export const NARRATOR = {
   bio: "Your handler. Calm, dry, on your side. Speaks to you, never to him, and never says more than the moment needs.",
 };
 
-/** Lines a person has actually recorded. Empty until someone records docs/NARRATION.md; then list the ids here. */
+/** Lines a person has recorded, as public/narration/{id}.mp3. A human take always wins over a synthetic one. */
 export const RECORDED: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Stand-in audio until a person records: the handler's lines rendered offline by the Windows
+ * built-in voice (Zira), as public/narration/synthetic/{id}.wav. Labelled synthetic in the game.
+ * The Watcher has no voice; he only ever speaks in text.
+ */
+export const SYNTHETIC: ReadonlySet<string> = new Set(["n3-brief-1","n3-brief-2","n3-brief-3","n3-brief-5","n3-caught","n3-debrief","n3-escaped","n3-first-link","n3-first-sink","n3-key-clean","n3-key-over","n3-paid","n3-short"]);
+
+export function audioOf(id: string): { src: string; human: boolean } | null {
+  if (RECORDED.has(id)) return { src: `/narration/${id}.mp3`, human: true };
+  if (SYNTHETIC.has(id)) return { src: `/narration/synthetic/${id}.wav`, human: false };
+  return null;
+}
 
 const NIGHT = "selective-audit"; // the one case narrated end to end
 
