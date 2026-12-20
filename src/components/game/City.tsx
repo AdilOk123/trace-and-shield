@@ -66,6 +66,16 @@ const STARS = scatter(7, 240);
 const FAR = scatter(11, 400);
 const NEAR = scatter(23, 400);
 
+type Weather = "clear" | "rain" | "fog" | "snow";
+const STORY_WEATHER: Record<string, Weather> = { "glass-wallet": "clear", "timing-trap": "rain", "selective-audit": "fog" };
+/** Each night has its own sky. Cosmetic only: his senses work the same in any weather. */
+function weatherOf(levelId: string): Weather {
+  if (STORY_WEATHER[levelId]) return STORY_WEATHER[levelId];
+  let h = 0;
+  for (const c of levelId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (["clear", "rain", "fog", "snow"] as const)[h % 4];
+}
+
 const Backdrop = memo(function Backdrop() {
   const buildings: Array<{ x: number; w: number; h: number; lit: Array<[number, number]> }> = [];
   for (let x = -10, i = 0; x < W; i++) {
@@ -539,6 +549,7 @@ export default function City(p: Props) {
 
   const flight = p.flight;
   const flightStep = flight ? steps.find((s) => s.id === flight.txId) : undefined;
+  const weather = weatherOf(level.id);
 
   return (
     <div className={`city ${p.spotlight ? `spot-${p.spotlight}` : ""} ${p.vision ? "in-vision" : ""}`}>
@@ -882,6 +893,11 @@ export default function City(p: Props) {
           })}
         </g>
       </svg>
+      {weather !== "clear" && (
+        <div className={`weather weather-${weather}`} aria-hidden>
+          {weather === "rain" && <i className="lightning" />}
+        </div>
+      )}
       {p.children && <div className="city-overlay">{p.children}</div>}
     </div>
   );

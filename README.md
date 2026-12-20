@@ -14,6 +14,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
 - **Night jobs**: endless, seeded jobs. The Watcher keeps a file on your habits and tunes each job against them; every job is proven winnable before you see it.
+- **Weather**: every night has its own sky. Night 2 is rain with lightning, night 3 is fog, and jobs and daily nights roll their own (snow included). It is cosmetic: his senses work the same in any weather.
 - **Daily night**: one seeded night per UTC day, the same for every player. Compare stamps.
 - **His view**: hold **V** at any time to see the city the way an on-chain observer does. The river becomes ciphertext, and every surface move turns into a public record (address, amount, tick).
 - **In real Zcash**: the case file maps each sense to the real chain: transparent addresses, the amount crossing the pool boundary, block time, and viewing keys.
