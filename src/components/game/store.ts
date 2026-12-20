@@ -22,8 +22,30 @@ const listeners = new Set<() => void>();
 let cacheRaw: string | null = null;
 let cache: Save = DEFAULT;
 
+// Storage can be blocked (privacy settings) or full. Then the save lives in memory for this visit.
+let blocked = false;
+let memory: string | null = null;
+function read(): string | null {
+  if (blocked) return memory;
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    blocked = true;
+    return memory;
+  }
+}
+function write(raw: string) {
+  memory = raw;
+  if (blocked) return;
+  try {
+    localStorage.setItem(KEY, raw);
+  } catch {
+    blocked = true;
+  }
+}
+
 function load(): Save {
-  const raw = localStorage.getItem(KEY);
+  const raw = read();
   if (raw === cacheRaw) return cache;
   cacheRaw = raw;
   try {
@@ -46,7 +68,7 @@ export function useSave(): Save {
 }
 
 export function updateSave(fn: (s: Save) => Save) {
-  localStorage.setItem(KEY, JSON.stringify(fn(load())));
+  write(JSON.stringify(fn(load())));
   listeners.forEach((l) => l());
 }
 
