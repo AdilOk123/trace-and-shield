@@ -53,6 +53,21 @@ const result = evaluateRound(steps, level); // risk gauge, end screen, Audit Mod
 - **Disclose** gives the auditor one account's viewing key. It is off-chain: no fee, no tick, and invisible to the Watcher.
 - The budget is the source balance that can still be shielded. Withdrawals never refill it.
 
+## Battle result (`result.battle`, from `battleResult` in `scoring.ts`)
+
+The consequences of a round, so the UI never does game math itself. Only your own withdrawals count; payments to the level's payee are the job, not your coins.
+
+| Field | Meaning |
+|---|---|
+| `flagged` | Your coins in withdrawals named by any triggered rule |
+| `clean` | Your withdrawn coins no rule touched |
+| `seized`, `seizedTxIds` | Caught (risk > maxRisk): the Watcher freezes every flagged withdrawal. Otherwise 0 |
+| `interest` | Victory only: `floor(clean × 10%)`, the reward for staying invisible |
+| `kept` | Your withdrawals − seized + interest |
+| `rank` | `F` failed · `S` no rule fired · `A` one rule · `B` two or more |
+
+Engine output for the fixture routes: L1 naive F, 98 seized, keep 0 · L1 solution B, keep 98 · L2 naive F, 50 seized, keep 44 · L2 solution S, +9 interest, keep 103 · L3 solution A, keep 49.
+
 ## Forensic rules
 
 The rules read only public chain data: tick, amount and the transparent address of each shield and unshield. They never read the shielded account.
@@ -100,6 +115,6 @@ npm i -D vitest @types/node@^22   # one-time; Adil adds "test": "vitest run" to 
 npm test
 ```
 
-vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 45 tests pass.
+vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 50 tests pass.
 
 The test files are `tests/rules.test.ts`, `tests/evaluateRound.test.ts` and `tests/levels.test.ts`. They cover rule boundaries, multiple rules at once, the `maxRisk` threshold, invalid and hand-edited steps, budget exhaustion, a successful audit, over-disclosure and determinism.

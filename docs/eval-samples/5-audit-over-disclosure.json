@@ -92,5 +92,14 @@
     "disclosedAccounts": [
       "personal"
     ]
+  },
+  "battle": {
+    "rank": "F",
+    "seized": 0,
+    "seizedTxIds": [],
+    "flagged": 57,
+    "clean": 0,
+    "interest": 0,
+    "kept": 57
   }
 }

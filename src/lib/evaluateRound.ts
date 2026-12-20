@@ -1,5 +1,5 @@
 import { RULES } from "./rules";
-import { riskScore } from "./scoring";
+import { battleResult, riskScore } from "./scoring";
 import type { EvalResult, FailureReason, LevelConfig, ObservedTx, TriggeredRule, TxStep } from "./types";
 import { evaluateAudit, simulate } from "./validation";
 
@@ -39,6 +39,9 @@ export function evaluateRound(steps: TxStep[], level: LevelConfig): EvalResult {
     });
   }
 
+  const victory = failureReasons.length === 0;
+  const battle = battleResult(validSteps, triggeredRules, level, score > level.maxRisk, victory);
+
   const observed: ObservedTx[] = validSteps.flatMap((s) =>
     s.kind === "shield" || s.kind === "unshield"
       ? [{ txId: s.id, tick: s.tick, kind: s.kind, amount: s.amount, address: s.address }]
@@ -47,7 +50,7 @@ export function evaluateRound(steps: TxStep[], level: LevelConfig): EvalResult {
 
   return {
     levelId: level.id,
-    outcome: failureReasons.length === 0 ? "victory" : "failure",
+    outcome: victory ? "victory" : "failure",
     riskScore: score,
     maxRisk: level.maxRisk,
     triggeredRules,
@@ -56,5 +59,6 @@ export function evaluateRound(steps: TxStep[], level: LevelConfig): EvalResult {
     failureReasons,
     validationError: error,
     state,
+    battle,
   };
 }

@@ -104,5 +104,14 @@
     "disclosedAccounts": [
       "business"
     ]
+  },
+  "battle": {
+    "rank": "A",
+    "seized": 0,
+    "seizedTxIds": [],
+    "flagged": 49,
+    "clean": 0,
+    "interest": 0,
+    "kept": 49
   }
 }

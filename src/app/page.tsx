@@ -1,225 +1,241 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import GameBoard from "@/components/GameBoard";
-import GameHUD from "@/components/GameHUD";
-import TransactionLog from "@/components/TransactionLog";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Arena, { type Flight } from "@/components/Arena";
 import AuditMode from "@/components/AuditMode";
-import VictoryScreen from "@/components/VictoryScreen";
-import FailureScreen from "@/components/FailureScreen";
-import type { TxStep } from "@/lib/types";
-import { appendStep, simulate } from "@/lib/validation";
+import CaseBar, { type Hit, type Line } from "@/components/CaseBar";
+import Controls from "@/components/Controls";
+import ResultScreen from "@/components/ResultScreen";
+import TitleScreen from "@/components/TitleScreen";
+import { useVault } from "@/components/useVault";
+import { IDLE, RULE_NAMES, TAUNTS } from "@/components/watcherLines";
 import { evaluateRound } from "@/lib/evaluateRound";
 import { freshAddress, LEVELS } from "@/lib/levels";
+import { RULE_POINTS } from "@/lib/rules";
+import type { EvalResult, StepDraft, TxStep } from "@/lib/types";
+import { appendStep } from "@/lib/validation";
+
+type Phase = "title" | "brief" | "play" | "caught" | "result";
+const START: Line = { text: IDLE.start, tone: "idle" };
+const linkKeys = (r: EvalResult) => new Set(r.triggeredRules.flatMap((x) => x.links.map((l) => `${x.ruleId}:${l.from}:${l.to}`)));
 
 export default function Home() {
-  const level = LEVELS[0];
+  const vault = useVault();
+  const [levelIndex, setLevelIndex] = useState(0);
+  const [phase, setPhase] = useState<Phase>("title");
   const [steps, setSteps] = useState<TxStep[]>([]);
-  const [amount, setAmount] = useState(20);
-  const [split, setSplit] = useState(1);
-  const [addressIndex, setAddressIndex] = useState(1);
+  const [addressIndex, setAddressIndex] = useState(0);
+  const [account, setAccount] = useState(LEVELS[0].accounts[0]);
+  const [toPayee, setToPayee] = useState(false);
+  const [line, setLine] = useState<Line>(START);
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [flight, setFlight] = useState<Flight>(null);
   const [audit, setAudit] = useState(false);
-  const [notice, setNotice] = useState("Choose an action to begin.");
-  const [started, setStarted] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const arenaRef = useRef<HTMLDivElement>(null);
 
+  const level = LEVELS[levelIndex];
   const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
-  const liveState = useMemo(() => simulate(steps, level).state, [steps, level]);
+  const payee = level.audit?.payeeAddress;
+  const destination = toPayee && payee ? payee : addressIndex === 0 ? level.sourceAddress : freshAddress(addressIndex);
 
-  function addStep(draft: Parameters<typeof appendStep>[1]) {
-    const next = appendStep(steps, draft, level);
-    if (next.ok) {
-      setSteps(next.steps);
-      setNotice(draft.kind === "wait"
-        ? `Waited ${"ticks" in draft ? draft.ticks : 0} tick(s).`
-        : draft.kind === "unshield"
-          ? `Withdrawing ${draft.amount} units to ${draft.address}.`
-          : "Move applied.");
-    } else {
-      setNotice(next.error.message);
-    }
-  }
-
-  function shield() {
-    const parts = Array.from({ length: split }, (_, index) =>
-      ({ kind: "shield", amount: Math.floor(amount / split) }) as const,
-    );
-    let nextSteps = steps;
-    for (const draft of parts) {
-      const next = appendStep(nextSteps, draft, level);
-      if (!next.ok) {
-        setNotice(next.error.message);
-        break;
-      }
-      nextSteps = next.steps;
-    }
-    if (nextSteps !== steps) {
-      setSteps(nextSteps);
-      setNotice(`Shielded ${split} split payment(s).`);
-    }
-  }
-
-  function unshield() {
-    addStep({ kind: "unshield", amount, address: freshAddress(addressIndex) });
-  }
-
-  function wait(ticks: number) {
-    addStep({ kind: "wait", ticks });
-  }
-
-  function rotate() {
-    setAddressIndex((value) => value + 1);
-    setNotice(`Destination rotated to ${freshAddress(addressIndex + 1)}.`);
-  }
-
-  function retry() {
+  function start(i: number) {
+    setLevelIndex(i);
     setSteps([]);
-    setAddressIndex(1);
+    setAddressIndex(0);
+    setAccount(LEVELS[i].accounts[0]);
+    setToPayee(false);
+    setLine(START);
+    setHits([]);
+    setFlight(null);
     setAudit(false);
-    setNotice("Round reset. Choose an action to begin.");
+    setAttempt((a) => a + 1);
+    setPhase("brief");
   }
 
-  if (!started) {
-    return (
-      <main className="starter-shell">
-        <header className="starter-header">
-          <div className="brand">
-            <span className="brand-mark">T/S</span>
-            <div><strong>Trace <i>&</i> Shield</strong><small>Routing protocol</small></div>
-          </div>
-          <div className="system-status"><span /> System ready</div>
-        </header>
+  function act(draft: StepDraft, idle: string) {
+    const r = appendStep(steps, draft, level);
+    if (!r.ok) {
+      setLine({ text: r.error.message, tone: "error" });
+      return;
+    }
+    const next = evaluateRound(r.steps, level);
+    const seen = linkKeys(result);
+    const firedBefore = new Set(result.triggeredRules.map((x) => x.ruleId));
+    const fresh = next.triggeredRules.filter((x) => x.links.some((l) => !seen.has(`${x.ruleId}:${l.from}:${l.to}`)));
+    const last = r.steps[r.steps.length - 1];
 
-        <section className="starter-grid">
-          <div className="starter-copy">
-            <div className="eyebrow"><span>01</span> Training corridor</div>
-            <h1>Move beyond<br /><em>the obvious trace.</em></h1>
-            <p className="starter-lead">
-              Route funds through the shielded pool without leaving a correlation the Watcher can resolve.
-            </p>
+    setSteps(r.steps);
+    if (last.kind === "shield" || last.kind === "unshield") setFlight({ id: last.id, kind: last.kind });
 
-            <div className="mission-card">
-              <div className="mission-heading">
-                <div>
-                  <span>Current level</span>
-                  <h2>{level.name}</h2>
-                </div>
-                <b>1 / 3</b>
-              </div>
-              <p>{level.briefing}</p>
-              <div className="mission-stats">
-                <div><span>Budget</span><strong>{level.startingBudget}</strong></div>
-                <div><span>Target</span><strong>{level.targetPayout}</strong></div>
-                <div><span>Risk limit</span><strong>{level.maxRisk}%</strong></div>
-                <div><span>Tick limit</span><strong>{level.tickLimit}</strong></div>
-              </div>
-            </div>
+    if (fresh.length) {
+      setHits(fresh.map((x) => ({ key: `${x.ruleId}-${last.id}`, label: RULE_NAMES[x.ruleId], points: firedBefore.has(x.ruleId) ? 0 : RULE_POINTS[x.ruleId] })));
+      const link = fresh[0].links.find((l) => !seen.has(`${fresh[0].ruleId}:${l.from}:${l.to}`));
+      setLine({ text: TAUNTS[fresh[0].ruleId], tone: "hit", evidence: link?.detail });
+      arenaRef.current?.animate(
+        [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }],
+        { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    } else {
+      setLine({ text: idle, tone: "idle" });
+    }
 
-            <button className="begin-button" onClick={() => setStarted(true)}>
-              <span>Begin level</span>
-              <b>→</b>
-            </button>
-          </div>
-
-          <aside className="starter-visual" aria-label="Routing system preview">
-            <div className="visual-grid">
-              <div className="orbit orbit-outer" />
-              <div className="orbit orbit-inner" />
-              <div className="source-node"><span>01</span><b>Source</b></div>
-              <div className="shield-node"><span>02</span><b>Shield</b></div>
-              <div className="destination-node"><span>03</span><b>Destination</b></div>
-              <div className="trace-line trace-a" />
-              <div className="trace-line trace-b" />
-              <div className="node-pulse pulse-a" />
-              <div className="node-pulse pulse-b" />
-            </div>
-            <div className="watcher-card">
-              <span className="watcher-icon">!</span>
-              <div>
-                <small>The Watcher</small>
-                <strong>Correlations, not proof</strong>
-              </div>
-              <p>The risk gauge is a heuristic score based only on public transaction signals.</p>
-            </div>
-          </aside>
-        </section>
-
-        <footer className="starter-footer">
-          <span>Trace & Shield protocol</span>
-          <div><i /> Forensic simulation</div>
-        </footer>
-      </main>
-    );
+    if (next.riskScore > level.maxRisk) {
+      vault.record(level.id, next.battle);
+      setPhase("caught");
+    }
   }
+
+  function finish() {
+    vault.record(level.id, result.battle);
+    setAudit(false);
+    setPhase("result");
+  }
+
+  // Knockout: let the seizure play out, then show the verdict.
+  useEffect(() => {
+    if (phase !== "caught") return;
+    const t = setTimeout(() => setPhase("result"), 2400);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  // Enter starts from the title and the briefing, Esc leaves the Watcher's view.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && audit) setAudit(false);
+      if (e.key !== "Enter") return;
+      if (phase === "brief") setPhase("play");
+      else if (phase === "title") {
+        e.preventDefault();
+        document.querySelector<HTMLButtonElement>(".move-hero")?.click();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, audit]);
+
+  if (phase === "title") return <TitleScreen best={vault.best} total={vault.total} onPlay={start} />;
+
+  const arena = (
+    <Arena
+      ref={arenaRef}
+      level={level}
+      steps={steps}
+      result={result}
+      destination={destination}
+      audit={audit}
+      seizing={phase === "caught" || (phase === "result" && result.battle.seized > 0)}
+      flight={phase === "play" ? flight : null}
+    />
+  );
 
   return (
-    <main className="game-shell">
+    <main className={`game phase-${phase}`}>
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">T/S</span>
-          <div><strong>Trace <i>&</i> Shield</strong><small>Routing protocol</small></div>
-        </div>
-        <div className="level-meta"><span>Level 01</span><b>{level.name}</b></div>
-        <button className="audit-toggle" onClick={() => setAudit((value) => !value)}>
-          {audit ? "Return to player view" : "See How I Caught You"}
+        <button className="wordmark wordmark-btn" onClick={() => setPhase("title")}>
+          Trace &amp; Shield
         </button>
+        <p className="level-pill">
+          <span>Level {levelIndex + 1}</span> {level.name}
+        </p>
+        <div className="topbar-right">
+          <span className="vault-chip">
+            <span className="coin-dot" aria-hidden /> {vault.total} in your vault
+          </span>
+          {phase === "play" && (
+            <button className="move move-quiet move-small" onClick={() => setAudit((a) => !a)}>
+              {audit ? "Back to the game" : "Watcher's view"}
+            </button>
+          )}
+        </div>
       </header>
 
-      <section className="objective-bar" aria-label="Round status">
-        <div>
-          <span>Objective</span>
-          <strong>Deliver {level.targetPayout} units</strong>
-        </div>
-        <div className="objective-progress" aria-label={`${liveState.delivered} of ${level.targetPayout} units delivered`}>
-          <div style={{ width: `${Math.min(100, (liveState.delivered / level.targetPayout) * 100)}%` }} />
-        </div>
-        <p key={notice} role="status" aria-live="polite">{notice}</p>
-      </section>
-
-      {liveState.delivered >= level.targetPayout ||
-      result.riskScore > level.maxRisk ||
-      liveState.ticksLeft <= 0 ||
-      result.validationError !== null ? (
-        result.outcome === "victory" ? (
-          <VictoryScreen onRetry={retry} onAudit={() => setAudit(true)} evidence={result.triggeredRules} result={result} />
-        ) : (
-          <FailureScreen onRetry={retry} onAudit={() => setAudit(true)} evidence={result.triggeredRules} result={result} />
-        )
+      {phase === "result" && !audit ? (
+        <ResultScreen
+          level={level}
+          result={result}
+          isLast={levelIndex === LEVELS.length - 1}
+          vaultTotal={vault.total}
+          onRetry={() => start(levelIndex)}
+          onNext={() => start(levelIndex + 1)}
+          onAudit={() => {
+            setHits([]);
+            setAudit(true);
+          }}
+        />
       ) : (
-        <div className="game-layout">
-          {audit ? (
-            <AuditMode evidence={result.triggeredRules} observed={result.observed} onClose={() => setAudit(false)} />
-          ) : (
-            <GameHUD
-              amount={amount}
-              onAmount={setAmount}
-              split={split}
-              onSplit={setSplit}
-              onShield={shield}
-              onUnshield={unshield}
-              onWait={wait}
-              onRotate={rotate}
-              budget={liveState.budget}
-              pool={Object.values(liveState.shielded).reduce((sum, value) => sum + value, 0)}
-              actions={steps.length}
-              tick={liveState.tick}
-              tickLimit={level.tickLimit}
-              risk={result.riskScore}
-              riskLimit={level.maxRisk}
-              disabled={false}
-              destinationAddress={freshAddress(addressIndex)}
-            />
-          )}
-          <div className="board-column">
-            <GameBoard
-              budget={liveState.budget}
-              pool={Object.values(liveState.shielded).reduce((sum, value) => sum + value, 0)}
-              destination={liveState.delivered}
-              target={level.targetPayout}
-              transactions={steps}
-              audit={audit}
-            />
-            <TransactionLog transactions={steps} />
+        <>
+          <CaseBar risk={result.riskScore} limit={level.maxRisk} hits={hits} line={line} />
+          <div className="stage">
+            {arena}
+            {audit ? (
+              <AuditMode result={result} onClose={() => setAudit(false)} />
+            ) : (
+              <Controls
+                key={`${level.id}-${attempt}`}
+                level={level}
+                state={result.state}
+                account={account}
+                onAccount={setAccount}
+                toPayee={toPayee}
+                onToPayee={setToPayee}
+                onShield={(amount) => act({ kind: "shield", amount, account }, IDLE.shield)}
+                onWithdraw={(amount) => act({ kind: "unshield", amount, address: destination, account }, IDLE.unshield)}
+                onWait={(ticks) => act({ kind: "wait", ticks }, IDLE.wait)}
+                onRotate={() => {
+                  setAddressIndex((i) => i + 1);
+                  setLine({ text: IDLE.rotate, tone: "idle" });
+                }}
+                onDisclose={() => act({ kind: "disclose", account }, IDLE.disclose)}
+                onFinish={finish}
+              />
+            )}
           </div>
+        </>
+      )}
+
+      {phase === "brief" && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="brief-title">
+          <div className="brief">
+            <p className="verdict-level">Level {levelIndex + 1}</p>
+            <h2 id="brief-title">{level.name}</h2>
+            <p className="brief-text">{level.briefing}</p>
+            <p className="control-label">The Watcher flags</p>
+            <ul className="flags">
+              <li>
+                <span>Address reuse</span>
+                <span>exit to an address already tied to you</span>
+                <b>+{RULE_POINTS.ADDRESS_REUSE}</b>
+              </li>
+              <li>
+                <span>Amount match</span>
+                <span>exit within ±{level.amountTolerance} of a deposit</span>
+                <b>+{RULE_POINTS.AMOUNT_MATCH}</b>
+              </li>
+              <li>
+                <span>Timing window</span>
+                <span>exit within {level.timingWindow} ticks of a deposit</span>
+                <b>+{RULE_POINTS.TIMING_WINDOW}</b>
+              </li>
+            </ul>
+            <dl className="brief-stats">
+              <div><dt>Budget</dt><dd>{level.startingBudget}</dd></div>
+              <div><dt>Deliver</dt><dd>{level.targetPayout}</dd></div>
+              <div><dt>Caught above</dt><dd>{level.maxRisk}</dd></div>
+              <div><dt>Ticks</dt><dd>{level.tickLimit}</dd></div>
+              <div><dt>Fee per move</dt><dd>{level.fees.shield}</dd></div>
+            </dl>
+            <button className="move move-primary move-hero" onClick={() => setPhase("play")} autoFocus>
+              Start <kbd className="keycap">Enter</kbd>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase === "caught" && (
+        <div className="ko" role="alert">
+          <p className="ko-word">Caught</p>
+          <p className="ko-sub">The Watcher is freezing {result.battle.seized} of your coins</p>
         </div>
       )}
     </main>
