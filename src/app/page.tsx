@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Hub from "@/components/game/Hub";
-import { jobIntro, storyIntro } from "@/components/game/lines";
+import { dailyIntro, jobIntro, storyIntro } from "@/components/game/lines";
 import Round from "@/components/game/Round";
 import Safehouse from "@/components/game/Safehouse";
 import { setMuted } from "@/components/game/sfx";
 import { useSave, type RoundKind } from "@/components/game/store";
-import { makeJob, type Job } from "@/lib/jobs";
+import { dailyJob, makeJob, type Job } from "@/lib/jobs";
 import { LEVELS } from "@/lib/levels";
 import { solveLevel } from "@/lib/solver";
 
@@ -24,6 +24,7 @@ export default function Home() {
 
   const story = (index: number) => setScreen({ name: "round", round: { kind: "story", index }, job: null, attempt: 0, skipIntro: false });
   const takeJob = (job: Job) => setScreen({ name: "round", round: { kind: "job", seed: job.seed }, job, attempt: 0, skipIntro: false });
+  const takeDaily = (day: number) => setScreen({ name: "round", round: { kind: "daily", day }, job: dailyJob(day), attempt: 0, skipIntro: false });
 
   const round = screen.name === "round" ? screen : null;
   const level = round ? (round.job ? round.job.level : LEVELS[(round.round as { index: number }).index]) : null;
@@ -40,12 +41,19 @@ export default function Home() {
   }, [screen.name]);
 
   if (screen.name === "safehouse") return <Safehouse onBack={() => setScreen({ name: "hub" })} />;
-  if (!round || !level) return <Hub onStory={story} onJob={takeJob} onSafehouse={() => setScreen({ name: "safehouse" })} />;
+  if (!round || !level) return <Hub onStory={story} onJob={takeJob} onDaily={takeDaily} onSafehouse={() => setScreen({ name: "safehouse" })} />;
 
   const index = round.round.kind === "story" ? round.round.index : -1;
-  const intro = round.job ? jobIntro(level, round.job.adaptations, save.dossier.rounds) : storyIntro(index, level);
+  const intro =
+    round.round.kind === "daily"
+      ? dailyIntro(level, round.round.day)
+      : round.job
+        ? jobIntro(level, round.job.adaptations, save.dossier.rounds)
+        : storyIntro(index, level);
   const onNext =
-    round.round.kind === "job"
+    round.round.kind === "daily"
+      ? null
+      : round.round.kind === "job"
       ? () => takeJob(makeJob(save.jobs + 1, save.dossier))
       : index < LEVELS.length - 1
         ? () => story(index + 1)

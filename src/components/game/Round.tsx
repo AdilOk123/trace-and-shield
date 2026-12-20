@@ -71,7 +71,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const [line, setLine] = useState<Line>({ text: IDLE.start, tone: "idle", key: 0 });
   const [hits, setHits] = useState<Hit[]>([]);
   const [seizing, setSeizing] = useState<string[]>([]);
-  const [eye, setEye] = useState<"open" | "alert" | "closed">("open");
+  const [eye, setEye] = useState<"open" | "alert" | "closed" | "search">("open");
   const [busy, setBusy] = useState(false);
   const [payout, setPayout] = useState(0);
   const [bestBefore, setBestBefore] = useState<number | undefined>(undefined);
@@ -112,7 +112,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     );
 
   function settle(s: TxStep[], r: EvalResult) {
-    if (round.kind === "story") setBestBefore(save.paid[level.id] ?? 0);
+    if (round.kind !== "job") setBestBefore(save.paid[level.id] ?? 0);
     setPayout(settleRound(round, level.id, s, r));
   }
 
@@ -165,6 +165,15 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       later(() => setEye("open"), 2600);
     } else {
       say(idle, last.kind === "unshield" ? "calm" : "idle");
+      if (last.kind === "unshield" && next.riskScore <= level.maxRisk) {
+        // a clean surface: reward it, and let him look for you in the wrong places
+        later(() => {
+          setHits([{ key: `clean-${last.id}`, rule: "CLEAN", points: last.amount }]);
+          setEye("search");
+          sfx.coin();
+        }, 1500);
+        later(() => setEye("open"), 2700);
+      }
     }
 
     if (next.riskScore > level.maxRisk) {
@@ -402,7 +411,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           level={level}
           result={result}
           payout={payout}
-          storyBest={round.kind === "story" ? bestBefore : undefined}
+          storyBest={round.kind !== "job" ? bestBefore : undefined}
           wallet={balance(save)}
           actions={verdictActions}
           tip={round.kind === "story" && !onNext && result.outcome === "victory"}

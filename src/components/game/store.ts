@@ -5,8 +5,8 @@ import type { EvalResult, Rank, TxStep } from "@/lib/types";
 
 /** Everything the player keeps between visits. Local to this browser only. */
 export interface Save {
-  best: Record<string, { rank: Rank; kept: number }>; // story levels
-  paid: Record<string, number>; // story levels: most coins already paid out
+  best: Record<string, { rank: Rank; kept: number }>; // story levels and daily nights, by level id
+  paid: Record<string, number>; // same keys: most coins already paid out
   earned: number;
   spent: number;
   owned: string[]; // safehouse items
@@ -54,19 +54,19 @@ export const balance = (s: Save) => s.earned - s.spent;
 
 const ORDER: Record<Rank, number> = { S: 3, A: 2, B: 1, F: 0 };
 
-export type RoundKind = { kind: "story"; index: number } | { kind: "job"; seed: number };
+export type RoundKind = { kind: "story"; index: number } | { kind: "job"; seed: number } | { kind: "daily"; day: number };
 
 /**
  * Books a finished round and returns the coins paid out.
- * Story levels pay only what beats your previous best haul, so replaying pays for improvement.
- * Night jobs pay everything you kept. Every round goes into the Watcher's dossier.
+ * Story levels and the daily night pay only what beats your previous best haul, so replaying
+ * pays for improvement. Night jobs pay everything you kept. Every round goes into the Watcher's dossier.
  */
 export function settleRound(round: RoundKind, levelId: string, steps: TxStep[], result: EvalResult): number {
   const s = load();
   const kept = result.battle.kept;
   let payout = kept;
   const next: Save = { ...s, dossier: fileRound(s.dossier, steps, result) };
-  if (round.kind === "story") {
+  if (round.kind !== "job") {
     payout = Math.max(0, kept - (s.paid[levelId] ?? 0));
     next.paid = { ...s.paid, [levelId]: Math.max(kept, s.paid[levelId] ?? 0) };
     const old = s.best[levelId];

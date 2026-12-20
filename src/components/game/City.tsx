@@ -44,7 +44,7 @@ interface Props {
   account?: string;
   flight?: Flight;
   seizing?: string[];
-  eye?: "open" | "alert" | "closed";
+  eye?: "open" | "alert" | "closed" | "search";
   warn?: Warn | null;
   camera?: Camera | null;
   labels?: boolean;
@@ -519,7 +519,7 @@ export default function City(p: Props) {
   // the more he can prove, the wider he stares
   const proven = p.threads ?? result;
   const suspicion = clamp(proven.riskScore / Math.max(1, level.maxRisk), 0, 1);
-  const lid = eyeState === "closed" ? 1 : eyeState === "alert" ? 0.03 : p.quiet ? 0.3 : 0.44 - 0.38 * suspicion;
+  const lid = eyeState === "closed" ? 1 : eyeState === "alert" ? 0.03 : eyeState === "search" ? 0.12 : p.quiet ? 0.3 : 0.44 - 0.38 * suspicion;
   const pupil = 7 + 4 * suspicion;
   const linked = new Set(proven.triggeredRules.flatMap((r) => r.links.flatMap((l) => [l.from, l.to])));
 

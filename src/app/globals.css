@@ -85,6 +85,10 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .lid { transform-origin: 800px 88px; transform: scaleY(var(--lid)); transition: --lid 900ms var(--ease); animation: lidblink 6.5s ease-in-out infinite; }
 @keyframes lidblink { 0%, 90%, 100% { transform: scaleY(var(--lid)); } 93% { transform: scaleY(1); } 96% { transform: scaleY(var(--lid)); } }
 .eye-closed .lid { animation: none; }
+.eye-search .eye-scan { animation: eyesearch 1.2s ease-in-out; }
+@keyframes eyesearch { 15% { transform: translate(-12px, -2px); } 40% { transform: translate(11px, 3px); } 65% { transform: translate(-8px, 4px); } 85% { transform: translate(6px, -1px); } }
+.hit.clean { color: var(--gold-2); text-shadow: 0 3px 0 #5a3d05, 0 0 24px rgba(244, 183, 40, 0.75); }
+.hit.clean b { color: #fff; }
 .eye-scan { animation: eyescan 11s ease-in-out infinite; }
 @keyframes eyescan { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 55% { transform: translateX(6px); } 70% { transform: translateX(6px); } }
 
@@ -381,8 +385,8 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .hub-hero h1 span { color: var(--gold); }
 .hub-hero p { margin-top: 20px; font-size: 19px; line-height: 1.55; color: var(--text-2); max-width: 30em; }
 .hub-hero .act-hero { margin-top: 32px; }
-.hub-cards { margin-top: auto; margin-bottom: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 32px; }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 18px; background: rgba(10, 12, 24, 0.86); border: 1px solid var(--line-2); }
+.hub-cards { margin-top: auto; margin-bottom: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-top: 32px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 18px; background: rgba(10, 12, 24, 0.94); backdrop-filter: blur(6px); border: 1px solid var(--line-2); }
 .card.locked { opacity: 0.75; }
 .card-kicker { font-size: 12px; color: var(--muted); }
 .card h2 { font: 600 24px/1.1 var(--font-display); }
@@ -415,6 +419,9 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 @keyframes coldup { from { opacity: 0; transform: translateY(18px); } }
 .cold-whisper { position: absolute !important; left: 0; right: 0; top: 46%; margin: 0; text-align: center; font: 500 clamp(18px, 1.8vw, 26px)/1.3 var(--font-display); letter-spacing: 0.02em; color: #c9cfe0; pointer-events: none; z-index: 3 !important; animation: whisper 2200ms var(--ease) both; }
 @keyframes whisper { 0% { opacity: 0; filter: blur(6px); } 25% { opacity: 1; filter: blur(0); } 70% { opacity: 1; } 100% { opacity: 0; } }
+.hub.cold .hub-cards .card:nth-child(4) { animation-delay: 3260ms; }
+.mini-stamp.inline { display: inline-grid; width: 22px; height: 22px; font-size: 13px; vertical-align: -5px; margin: 0 4px; }
+@media (max-width: 1250px) { .hub-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hub-foot { height: 44px; display: flex; align-items: center; font-size: 12px; color: var(--muted); }
 
 /* ── safehouse ───────────────────────────────────────── */

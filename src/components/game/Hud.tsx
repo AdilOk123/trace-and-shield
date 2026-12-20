@@ -11,8 +11,8 @@ export interface Line {
 }
 export interface Hit {
   key: string;
-  rule: RuleId;
-  points: number;
+  rule: RuleId | "CLEAN"; // CLEAN: coins surfaced and no sense fired
+  points: number; // case points for a sense; the amount surfaced for CLEAN
 }
 
 const ORDER: RuleId[] = ["ADDRESS_REUSE", "AMOUNT_MATCH", "TIMING_WINDOW"];
@@ -75,9 +75,15 @@ export default function Hud({ level, result, line, hits }: { level: LevelConfig;
 
       <div className="hits" aria-hidden>
         {hits.map((h, i) => (
-          <div key={h.key} className="hit" style={{ animationDelay: `${i * 160}ms` }}>
-            <b>{h.points ? `+${h.points}` : "Again"}</b> {SENSE[h.rule]}
-          </div>
+          h.rule === "CLEAN" ? (
+            <div key={h.key} className="hit clean">
+              <b>Unseen</b> {h.points} surfaced
+            </div>
+          ) : (
+            <div key={h.key} className="hit" style={{ animationDelay: `${i * 160}ms` }}>
+              <b>{h.points ? `+${h.points}` : "Again"}</b> {SENSE[h.rule]}
+            </div>
+          )
         ))}
       </div>
       {ratio >= 0.66 && <div className={`vignette ${ratio > 1 ? "over" : ""}`} />}

@@ -54,6 +54,18 @@ export function storyIntro(index: number, l: LevelConfig): Shot[] {
   ];
 }
 
+export function dailyIntro(l: LevelConfig, day: number): Shot[] {
+  return [
+    { cam: CAM.wide, who: "narrator", title: `Daily night #${day}`, text: l.briefing },
+    { cam: CAM.tower, who: "watcher", text: "Tonight every one of you gets the same city, the same coins, the same me. Let's see who's best." },
+    {
+      cam: CAM.wide,
+      who: "narrator",
+      text: `Lamp ${l.timingWindow} ticks · Scale ±${l.amountTolerance} · caught above ${l.maxRisk} · ${l.tickLimit} ticks of night. Same for everyone, until midnight UTC.`,
+    },
+  ];
+}
+
 export function jobIntro(l: LevelConfig, adaptations: Adaptation[], rounds: number): Shot[] {
   const camFor = (a: Adaptation) => (a.field === "timingWindow" ? CAM.lamp : a.field === "amountTolerance" ? CAM.scale : CAM.tower);
   const spotFor = (a: Adaptation): Shot["spot"] => (a.field === "timingWindow" ? "lamp" : a.field === "amountTolerance" ? "scale" : undefined);

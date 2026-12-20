@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { adapt, EMPTY_DOSSIER, fileRound, habit } from "../src/lib/dossier";
 import { evaluateRound } from "../src/lib/evaluateRound";
 import { ROUTES } from "../src/lib/fixtures";
-import { makeJob } from "../src/lib/jobs";
+import { dailyJob, dayNumber, makeJob } from "../src/lib/jobs";
 import { freshAddress, LEVELS } from "../src/lib/levels";
 import { previewMove, watcherSenses } from "../src/lib/senses";
 import { solveLevel } from "../src/lib/solver";
@@ -118,5 +118,26 @@ describe("case file", () => {
     expect(fixes[2]).toContain("waited 3 and surfaced 4 ticks after");
     const leak = stepsOf("naive", 2);
     expect(explainFixes(audit, leak, evaluateRound(leak, audit), solveLevel(audit)!).some((f) => f.startsWith("The key"))).toBe(true);
+  });
+});
+
+describe("dailyJob: one night for everyone", () => {
+  it("counts days from launch in UTC", () => {
+    expect(dayNumber(Date.UTC(2026, 11, 20, 0, 0))).toBe(1);
+    expect(dayNumber(Date.UTC(2026, 11, 20, 23, 59))).toBe(1);
+    expect(dayNumber(Date.UTC(2026, 11, 21, 0, 0))).toBe(2);
+  });
+
+  it("is the same job for every player and ignores habits", () => {
+    const a = dailyJob(3);
+    expect(dailyJob(3)).toEqual(a);
+    expect(a.adaptations).toEqual([]);
+    expect(a.level.id).toBe("daily-3");
+    expect(a.level.name.startsWith("Daily #3")).toBe(true);
+    expect(dailyJob(4).level).not.toEqual(a.level);
+  });
+
+  it("is always winnable", () => {
+    for (let d = 1; d <= 30; d++) expect(dailyJob(d).ghost.result.outcome).toBe("victory");
   });
 });

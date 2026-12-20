@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { habit } from "@/lib/dossier";
 import { evaluateRound } from "@/lib/evaluateRound";
-import { makeJob, type Job } from "@/lib/jobs";
+import { dailyJob, dayNumber, makeJob, type Job } from "@/lib/jobs";
 import { LEVELS } from "@/lib/levels";
 import { buildSteps } from "@/lib/validation";
 import City from "./City";
@@ -15,18 +15,25 @@ const BACKDROP_LEVEL = LEVELS[0];
 const BACKDROP_STEPS = buildSteps([{ kind: "shield", amount: 60 }], BACKDROP_LEVEL).steps;
 const BACKDROP_RESULT = evaluateRound(BACKDROP_STEPS, BACKDROP_LEVEL);
 const HUB_CAM = { x: 800, y: 330, z: 1.08 };
-let coldOpenDone = false; // the cold open plays once per page load, not on every return to the hub
+let coldOpenDone = false;
+const noSubscribe = () => () => {};
+// Today's daily number on the client; null while prerendering, where there is no "today".
+const useDay = () => useSyncExternalStore(noSubscribe, () => dayNumber(Date.now()), () => null); // the cold open plays once per page load, not on every return to the hub
 
 interface Props {
   onStory: (index: number) => void;
   onJob: (job: Job) => void;
+  onDaily: (day: number) => void;
   onSafehouse: () => void;
 }
 
-export default function Hub({ onStory, onJob, onSafehouse }: Props) {
+export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
   const save = useSave();
   const purse = balance(save);
   const job = useMemo(() => makeJob(save.jobs + 1, save.dossier), [save.jobs, save.dossier]);
+  const day = useDay();
+  const daily = useMemo(() => (day === null ? null : dailyJob(day)), [day]);
+  const dailyBest = daily ? save.best[daily.level.id] : undefined;
   const cleared = (i: number) => {
     const b = save.best[LEVELS[i].id];
     return !!b && b.rank !== "F";
@@ -156,6 +163,32 @@ export default function Hub({ onStory, onJob, onSafehouse }: Props) {
             </>
           ) : (
             <p className="card-note">Survive night 1 and the city starts offering work.</p>
+          )}
+        </article>
+
+        <article className={`card daily ${jobsOpen ? "" : "locked"}`}>
+          <p className="card-kicker">Daily · same city for everyone</p>
+          <h2>Night #{day ?? "…"}</h2>
+          {jobsOpen && daily && day !== null ? (
+            <>
+              <p className="job-client">
+                <b>{daily.client}</b> · {daily.level.startingBudget} coins · caught above {daily.level.maxRisk}
+              </p>
+              <p className="card-note">
+                {dailyBest ? (
+                  <>
+                    Your best tonight: <span className={`mini-stamp inline stamp-${dailyBest.rank}`}>{dailyBest.rank}</span> kept {dailyBest.kept}
+                  </>
+                ) : (
+                  "Everyone gets the same night until midnight UTC. Post your card."
+                )}
+              </p>
+              <button className="act act-primary" onClick={() => onDaily(day)}>
+                {dailyBest ? "Beat your best" : "Play tonight's night"}
+              </button>
+            </>
+          ) : (
+            <p className="card-note">Survive night 1 to join the daily night.</p>
           )}
         </article>
 

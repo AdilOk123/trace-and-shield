@@ -1,4 +1,4 @@
-import { adapt, type Adaptation, type Dossier } from "./dossier";
+import { adapt, EMPTY_DOSSIER, type Adaptation, type Dossier } from "./dossier";
 import { solveLevel, type Solution } from "./solver";
 import type { LevelConfig } from "./types";
 
@@ -95,4 +95,19 @@ export function makeJob(seed: number, dossier: Dossier): Job {
     }
   }
   throw new Error(`No winnable night job near seed ${seed}`);
+}
+
+const DAY_MS = 86_400_000;
+const LAUNCH_DAY = Math.floor(Date.UTC(2026, 11, 20) / DAY_MS);
+
+/** Days since launch, counting from 1. UTC, so every player is on the same day. */
+export const dayNumber = (now: number) => Math.floor(now / DAY_MS) - LAUNCH_DAY + 1;
+
+/**
+ * The daily night: one job per day, identical for every player. It ignores the dossier
+ * (nobody's habits tune it), so scores from different players are comparable.
+ */
+export function dailyJob(day: number): Job {
+  const job = makeJob(500_000 + day * 13, EMPTY_DOSSIER);
+  return { ...job, level: { ...job.level, id: `daily-${day}`, name: `Daily #${day} · ${job.client}` } };
 }
