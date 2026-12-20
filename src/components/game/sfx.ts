@@ -1,5 +1,6 @@
 "use client";
 /** Every sound is synthesized with Web Audio: no files to load or license. */
+import { setVoiceMuted } from "@/lib/voice";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -20,6 +21,7 @@ function ac(): AudioContext | null {
 
 export function setMuted(m: boolean) {
   muted = m;
+  setVoiceMuted(m);
   if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 0.6, ctx.currentTime, 0.05);
 }
 

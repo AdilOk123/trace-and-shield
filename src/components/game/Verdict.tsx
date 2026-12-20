@@ -8,6 +8,7 @@ import { shareCard } from "./shareCard";
 import { sfx } from "./sfx";
 import { useTween } from "../useTween";
 import ZcashQRCode from "@/components/integrations/ZcashQRCode";
+import { speak, stopVoice } from "@/lib/voice";
 
 interface Props {
   level: LevelConfig;
@@ -39,6 +40,16 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
     const t3 = setTimeout(() => (payout > 0 ? sfx.coin() : undefined), 1750);
     return () => [t1, t2, t3].forEach(clearTimeout);
   }, [payout]);
+
+  // The verdict, read aloud (the mute button silences it).
+  useEffect(() => {
+    stopVoice();
+    const t = setTimeout(() => speak(`${title}. ${headline ?? ""}`, { queue: true }), 1200);
+    return () => {
+      clearTimeout(t);
+      stopVoice();
+    };
+  }, [title, headline]);
 
   const fresh = medals.length;
   useEffect(() => {
