@@ -1,48 +1,51 @@
 # Trace & Shield: 3-Minute Demo Script
 
-Every number below is real engine output: these are the routes in `src/lib/fixtures.ts`, checked by the tests. If the UI shows something different, the engine is right and the UI has a bug.
+Every number below is real engine output: the routes in `src/lib/fixtures.ts` and the solver's ghost routes, checked by the tests and replayed in the browser. If the UI shows something else, the engine is right and the UI has a bug. Start from a fresh browser profile (or clear `localStorage`) so the purse starts at 0.
 
-## 0:00–0:20 · Hook
+Keys during a night: **S** sink, **W** surface, **R** new door, **1 / 3** wait, **D** give the viewing key, **Enter** end the night, **Esc** skip the intro.
 
-"Zcash can hide everything inside the shielded pool. People still get linked, though, by what they do at the edges. Trace & Shield lets you play against a chain analyst, the Watcher, and then switch sides and see exactly how it caught you."
+## 0:00–0:20 · Hook (hub screen)
 
-## 0:20–1:05 · Level 1, Glass Wallet: get caught
+"Zcash's shielded pool is a river. Coins that sink are invisible. But you have to come up somewhere, and the Watcher in that tower sees every move at the surface. He has three senses, and you can see them all on screen."
 
-- Shield **99** from `t1-glass-source`.
-- Unshield **98** back to the same address.
-- End the round. Risk is **100/100**: Caught.
-- Click **See How I Caught You**. Three red lines connect tx-1 and tx-2:
-  - **ADDRESS_REUSE +40**: you withdrew to the address that funded the deposit.
-  - **AMOUNT_MATCH +35**: 98 is within 1 of 99. Paying the fee didn't hide it.
-  - **TIMING_WINDOW +25**: the withdrawal came 1 tick later.
-- Play the AI narration. It explains only these three findings.
+Point at them: **the Eye** (red eyes over doors he already ties to you), **the Scale** (weights hanging from his arm: every deposit ± tolerance), **the Lamp** (a searchlight that stays on for a few ticks after each deposit).
 
-Say: "This is a heuristic correlation-risk score, not a probability. Each line is a signal the Watcher inferred from public data, not proof."
+## 0:20–1:00 · Night 1, Glass Wallet: get caught
 
-## 1:05–1:30 · Level 1: retry and win
+- Press **Begin the first night**, then **Esc** to skip the cutscene.
+- **S**: 99 coins arc into the river and sink into the chest. The Scale now holds a **99 ±3** weight and the Lamp switches on.
+- **W**: surface 98 at your own door. Three red threads snap across the city: **+40 The Eye, +35 The Scale, +25 The Lamp**. Case **100 / 60**.
+- **Caught.** He pulls the sack up to the tower. Stamp **F**: 98 frozen, you keep **0**.
+- (Optional) **Z** rewinds to just before the slip: the 99 is still underwater and the Lamp is still lit. Fix only that move.
+- **Enter** opens the **case file**: your route replays, every withdrawal checked against each sense, then the **ghost** replays the same night without leaving a thread.
 
-- Retry, rotate the address, then shield 99 and unshield 98 to `t1-fresh-1`.
-- Risk is **60/60**: Victory.
-- Point out that Audit Mode still shows the amount and timing lines. "You got away with it, but the Watcher still saw something. Level 2 closes that gap."
+Say: "This is a heuristic correlation-risk score, not a probability. Each thread is a signal from public data, not proof."
 
-## 1:30–2:05 · Level 2, The Timing Trap
+## 1:00–1:30 · Night 1 again: the ghost's way
 
-- Shield **98**, wait **3**, then unshield **50** and **44** to two fresh addresses. Result: caught by **TIMING_WINDOW** alone, at **25/20**.
-- Audit Mode explains it: "4 ticks after deposit (window ≤ 4)". The window is inclusive.
-- Retry with wait **4**. Risk is **0**, delivered is **94/90**: Victory.
+- **Try it the ghost's way**. Sink 99, then **hold V**: the city turns into his view. The river is scrolling ciphertext and your deposit is a public record card: *tx-1 · tick 0 · t1-glass-source → pool · 99 in*. Say: "This is what a chain explorer sees. Everything at the surface is public; nothing in the pool is."
+- Release V. **3** (wait 3; the Lamp goes dark), **R** new door, surface **55**, **R** again, surface **42**. A beat after each one, **Unseen 55 surfaced** pops while his eye searches and finds nothing.
+- 55 and 42 are both outside the Scale's 96–102 band, the doors are fresh, and the Lamp is off. Case **0 / 60**.
+- **Enter**: the eye closes, **Vanished**. Stamp **S, Ghost**: surfaced 97, ghost bonus **+9**, keep **106**, and those coins land in your purse.
+- **Save your card**: a 1200×630 PNG of the night, ready to post.
 
-## 2:05–2:45 · Level 3, Selective Audit
+(Shortcut version: surface 98 to one fresh door → **60 / 60**, exactly at the limit, rank **B**, keep 98.)
 
-- Naive route: put everything in one account, pay the supplier 40, withdraw 57 for yourself, and disclose that account. Result: **OVER_DISCLOSURE**. The viewing key also showed the auditor your private withdrawal.
-- Winning route:
-  - Shield 45 into **business** and 53 into **personal**.
-  - Pay the supplier 40 from business, and withdraw 49 to a fresh address from personal.
-  - Disclose only **business**.
-- The audit passes and risk is **25/35**.
+## 1:30–2:10 · Night 3, Selective Audit
+
+- Two chests, **personal** and **business**, a supplier to pay 40, and an auditor who wants proof.
+- Ghost route: sink **44** into business and **54** into personal, wait 3, pay the supplier 40 from business, surface 30 + 22 from personal to two new doors, then **D**: give the auditor the **business** key only.
+- Case **0 / 35**, stamp **S**, keep **57**.
 
 Say: "A viewing key shows its whole account to the auditor, privately and off-chain. It proves what that account did. It doesn't prove who you are."
 
-## 2:45–3:00 · Close
+## 2:10–2:40 · Night jobs: he learns you
 
-- Victory screen: show the ZIP-321 QR.
-- "A deterministic forensic engine, three honest privacy lessons, and an AI that narrates only real evidence. Thank you."
+- Back on the hub, the **Night jobs** card shows **his file on you**, built from your real rounds: how many ticks you usually wait, how far your amounts land from the deposit.
+- "He has tuned tonight's job against you": his Lamp stays lit longer if you always wait 3, and his Scale widens to your usual margin. Every job is proven winnable by the solver before you see it.
+- The **Daily** card next to it: one night per UTC day, the same for every player, so friends can compare stamps.
+
+## 2:40–3:00 · Safehouse and close
+
+- **Go home**: coins buy furniture for a dark room: lamps, a cat, a record player that plays music, and the **Scanner**, which shows before you surface exactly which of his senses would fire.
+- "A deterministic forensic engine, a Watcher who adapts to your habits, and a case file that shows exactly how the gap was closed. Thank you."

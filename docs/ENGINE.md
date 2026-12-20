@@ -20,8 +20,8 @@ Player clicks ──► appendStep(steps, draft, level) ──► TxStep[]  (val
                                                          │
                      ┌───────────────────────────────────┼─────────────────────────┐
                      ▼                                   ▼                         ▼
-              HUD / RiskGauge                 Audit Mode (rules, links,     POST /api/watcher
-              (state, riskScore)              observed, audit)              (narrates the evidence)
+              City + HUD                      Case file (rules, links,      POST /api/watcher
+              (state, riskScore, senses)      observed, audit, ghost)       (narrates the evidence)
 ```
 
 `src/lib/types.ts` is the shared contract and is frozen. Change it only with agreement from all three owners.
@@ -52,6 +52,37 @@ const result = evaluateRound(steps, level); // risk gauge, end screen, Audit Mod
 - **Wait** advances the clock N ticks for free. The clock may never pass `tickLimit`.
 - **Disclose** gives the auditor one account's viewing key. It is off-chain: no fee, no tick, and invisible to the Watcher.
 - The budget is the source balance that can still be shielded. Withdrawals never refill it.
+
+## Battle result (`result.battle`, from `battleResult` in `scoring.ts`)
+
+The consequences of a round, so the UI never does game math itself. Only your own withdrawals count; payments to the level's payee are the job, not your coins.
+
+| Field | Meaning |
+|---|---|
+| `flagged` | Your coins in withdrawals named by any triggered rule |
+| `clean` | Your withdrawn coins no rule touched |
+| `seized`, `seizedTxIds` | Caught (risk > maxRisk): the Watcher freezes every flagged withdrawal. Otherwise 0 |
+| `interest` | Victory only: `floor(clean × 10%)`, the reward for staying invisible |
+| `kept` | Your withdrawals − seized + interest |
+| `rank` | `F` failed · `S` no rule fired · `A` one rule · `B` two or more |
+
+Engine output for the fixture routes: L1 naive F, 98 seized, keep 0 · L1 solution B, keep 98 · L2 naive F, 50 seized, keep 44 · L2 solution S, +9 interest, keep 103 · L3 solution A, keep 49.
+
+## The game layer: ghost, senses, dossier, jobs, case file
+
+Five more pure modules sit on top of the engine. They never score anything themselves: each one calls `appendStep` / `evaluateRound`, so the numbers on screen can't drift from the referee.
+
+| Module | What it does |
+|---|---|
+| `solver.ts` · `solveLevel(level)` | The **ghost**: the best route for a level. It searches the shield margin, 1–3 private withdrawals split 100 / 56-44 / 40-33-27, and waits of 0..tickLimit, and keeps the best by rank, then risk, then coins kept. Audit levels pay the supplier from one account, move the rest from the other, and disclose only the paying account. Results: L1 **S, keep 106** · L2 **S, keep 103** · L3 **S, keep 57**. |
+| `senses.ts` · `watcherSenses(steps, level)` | The Watcher's three rules as things the player can see: **the Eye** (addresses he already links to you), **the Scale** (each deposit's amount ± tolerance) and **the Lamp** (deposits whose timing window is still open, with ticks left). Only public data goes in. |
+| `senses.ts` · `previewMove(steps, draft, level)` | Runs a draft move through the real engine and says which rules it would fire. It powers the Scanner gadget. |
+| `dossier.ts` · `fileRound`, `adapt` | The Watcher's **file on you**. After each round he records the gap between deposit and withdrawal, how far withdrawals land from deposits, address reuse and how often you're caught. `adapt` widens the timing window to your usual gap, the tolerance to your usual margin, and tightens or loosens the limit. Habits need at least 2 data points (median of the last 3). `noticeHabit` lets him remark in the moment when a clean withdrawal repeats your usual gap or margin. |
+| `jobs.ts` · `makeJob(seed, dossier)` | **Night jobs**: endless seeded levels (eight clients, 30% audit jobs). The job is tuned with `adapt`, then proven solvable by `solveLevel`. If the tuned level has no solution, it drops one adaptation at a time and then falls back to the base level, so every job is winnable. Deterministic per seed. |
+| `jobs.ts` · `dailyJob(day)`, `dayNumber(now)` | The **daily night**: `makeJob` with a seed from the UTC day number and an empty dossier, so every player gets the same night that day. Day 1 is 2026-12-20 UTC. Best stamps are stored under the level id `daily-N`. |
+| `casefile.ts` · `senseChecks`, `explainFixes` | The **case file** after a round: for each withdrawal, whether the Eye, Scale and Lamp fired and why, and a short list of what the ghost did differently ("The Scale: your 98 weighed like your 99 deposit (±3). The ghost surfaced 55 + 42…"). |
+
+The AI part: the Watcher's report comes from `POST /api/watcher`, which only narrates the engine's evidence. The "AI" opponent is the dossier: it learns your habits from real rounds and retunes the next job against them.
 
 ## Forensic rules
 
@@ -100,6 +131,6 @@ npm i -D vitest @types/node@^22   # one-time; Adil adds "test": "vitest run" to 
 npm test
 ```
 
-vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 45 tests pass.
+vitest must be in `devDependencies`, or `next build` fails. `next build` type-checks `tests/*.ts` too, so the build breaks if vitest's types are missing. The `@types/node` bump is needed because create-next-app pins `^20`, and vitest 5 rejects that version as a peer dependency. This setup was verified on Next 16.5: build, lint and all 74 tests pass.
 
-The test files are `tests/rules.test.ts`, `tests/evaluateRound.test.ts` and `tests/levels.test.ts`. They cover rule boundaries, multiple rules at once, the `maxRisk` threshold, invalid and hand-edited steps, budget exhaustion, a successful audit, over-disclosure and determinism.
+The test files are `tests/rules.test.ts`, `tests/evaluateRound.test.ts`, `tests/levels.test.ts` and `tests/ghost.test.ts` (solver, senses, preview, dossier, jobs, case file). They cover rule boundaries, multiple rules at once, the `maxRisk` threshold, invalid and hand-edited steps, budget exhaustion, a successful audit, over-disclosure and determinism.

@@ -66,5 +66,16 @@
     "paidToPayee": 0,
     "feesPaid": 6,
     "disclosedAccounts": []
+  },
+  "battle": {
+    "rank": "F",
+    "seized": 50,
+    "seizedTxIds": [
+      "tx-3"
+    ],
+    "flagged": 50,
+    "clean": 44,
+    "interest": 0,
+    "kept": 44
   }
 }

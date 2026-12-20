@@ -170,6 +170,20 @@ export interface FailureReason {
   message: string;
 }
 
+/** S: no rule fired · A: one rule · B: two or more · F: the round failed */
+export type Rank = "S" | "A" | "B" | "F";
+
+/** What the duel with the Watcher cost or earned. Only your own withdrawals count, never payee payments. */
+export interface BattleResult {
+  rank: Rank;
+  seized: number; // withdrawals the Watcher froze; only when caught (riskScore > maxRisk)
+  seizedTxIds: string[];
+  flagged: number; // withdrawals a rule implicated that you still kept
+  clean: number; // withdrawals no rule touched
+  interest: number; // privacy interest on clean funds, victory only
+  kept: number; // delivered − seized + interest
+}
+
 export interface EvalResult {
   levelId: string;
   outcome: "victory" | "failure";
@@ -181,4 +195,5 @@ export interface EvalResult {
   failureReasons: FailureReason[]; // empty on victory
   validationError: ValidationError | null; // first invalid step; later steps are ignored
   state: GameState; // final budget, delivered, fees, ticks
+  battle: BattleResult;
 }

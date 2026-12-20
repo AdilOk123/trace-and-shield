@@ -30,6 +30,33 @@ describe.each(LEVELS)("$name", (level) => {
   });
 });
 
+describe("battle consequences", () => {
+  const run = (i: number, route: "naive" | "solution") => {
+    const level = LEVELS[i];
+    return evaluateRound(play(ROUTES[level.id][route], level), level).battle;
+  };
+
+  it("caught: the Watcher seizes every linked withdrawal", () => {
+    expect(run(0, "naive")).toEqual({ rank: "F", seized: 98, seizedTxIds: ["tx-2"], flagged: 98, clean: 0, interest: 0, kept: 0 });
+  });
+
+  it("survived with two signals: rank B, kept but flagged, no interest", () => {
+    expect(run(0, "solution")).toMatchObject({ rank: "B", seized: 0, flagged: 98, clean: 0, interest: 0, kept: 98 });
+  });
+
+  it("ghost route: rank S, clean funds earn 10% interest", () => {
+    expect(run(1, "solution")).toMatchObject({ rank: "S", clean: 94, interest: 9, kept: 103 });
+  });
+
+  it("payee payments never count as your funds", () => {
+    expect(run(2, "solution")).toMatchObject({ rank: "A", flagged: 49, clean: 0, kept: 49 });
+  });
+
+  it("failing for over-disclosure seizes nothing", () => {
+    expect(run(2, "naive")).toMatchObject({ rank: "F", seized: 0 });
+  });
+});
+
 it("the Timing Trap naive route is caught by the inclusive window edge only", () => {
   const level = LEVELS[1];
   const r = evaluateRound(play(ROUTES[level.id].naive, level), level);
