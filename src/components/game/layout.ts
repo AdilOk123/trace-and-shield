@@ -43,3 +43,13 @@ export function scatter(seed: number, n: number) {
     return (s - 1) / 2147483646;
   });
 }
+
+export type Weather = "clear" | "rain" | "fog" | "snow";
+const STORY_WEATHER: Record<string, Weather> = { "glass-wallet": "clear", "timing-trap": "rain", "selective-audit": "fog" };
+/** Each night has its own sky. Cosmetic only: his senses work the same in any weather. */
+export function weatherOf(levelId: string): Weather {
+  if (STORY_WEATHER[levelId]) return STORY_WEATHER[levelId];
+  let h = 0;
+  for (const c of levelId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (["clear", "rain", "fog", "snow"] as const)[h % 4];
+}

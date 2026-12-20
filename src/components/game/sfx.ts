@@ -41,17 +41,21 @@ function tone(freq: number, dur: number, type: OscillatorType = "sine", gain = 0
 }
 
 let noiseBuf: AudioBuffer | null = null;
-function noise(dur: number, gain: number, freq: number, at = 0, type: BiquadFilterType = "lowpass", sweepTo?: number) {
-  const c = ac();
-  if (!c || !master) return;
+function noiseBuffer(c: AudioContext): AudioBuffer {
   if (!noiseBuf) {
     noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+  return noiseBuf;
+}
+
+function noise(dur: number, gain: number, freq: number, at = 0, type: BiquadFilterType = "lowpass", sweepTo?: number) {
+  const c = ac();
+  if (!c || !master) return;
   const t = c.currentTime + at;
   const src = c.createBufferSource();
-  src.buffer = noiseBuf;
+  src.buffer = noiseBuffer(c);
   src.loop = true;
   const f = c.createBiquadFilter();
   f.type = type;
@@ -127,8 +131,8 @@ export const sfx = {
   },
 };
 
-/** Low night drone under play. Two detuned saws through a slow-breathing lowpass. */
-export function startDrone() {
+/** Low night drone under play. Two detuned saws through a slow-breathing lowpass; rainy nights add rain and far thunder. */
+export function startDrone(rain = false) {
   const c = ac();
   if (!c || !master || drone) return;
   const g = c.createGain();
@@ -152,12 +156,42 @@ export function startDrone() {
   });
   f.connect(g).connect(master);
   lfo.start();
+
+  let rainSrc: AudioBufferSourceNode | null = null;
+  let rainGain: GainNode | null = null;
+  let thunder: number | null = null;
+  if (rain) {
+    rainSrc = c.createBufferSource();
+    rainSrc.buffer = noiseBuffer(c);
+    rainSrc.loop = true;
+    const hp = c.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 1100;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 6000;
+    rainGain = c.createGain();
+    rainGain.gain.value = 0;
+    rainGain.gain.setTargetAtTime(0.07, c.currentTime, 1.2);
+    rainSrc.connect(hp).connect(lp).connect(rainGain).connect(master);
+    rainSrc.start();
+    // the same 11 s period as the lightning on screen; thunder lags the flash anyway
+    const rumble = () => noise(2.8, 0.22, 160, 0, "lowpass", 45);
+    thunder = window.setTimeout(function roll() {
+      rumble();
+      thunder = window.setTimeout(roll, 11000);
+    }, 5000);
+  }
+
   drone = {
     stop: () => {
       g.gain.setTargetAtTime(0, c.currentTime, 0.4);
+      rainGain?.gain.setTargetAtTime(0, c.currentTime, 0.4);
+      if (thunder !== null) clearTimeout(thunder);
       setTimeout(() => {
         oscs.forEach((o) => o.stop());
         lfo.stop();
+        rainSrc?.stop();
       }, 1500);
       drone = null;
     },

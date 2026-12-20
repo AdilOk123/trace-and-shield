@@ -14,6 +14,7 @@ import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
 import { earnedIds, MEDALS } from "./medals";
 import { CAM, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
+import { weatherOf } from "./layout";
 import { sfx, startDrone, stopDrone } from "./sfx";
 import { balance, settleRound, useSave, type RoundKind } from "./store";
 import Verdict from "./Verdict";
@@ -90,6 +91,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const result = useMemo(() => evaluateRound(steps, level), [steps, level]);
+  const rainy = weatherOf(level.id) === "rain";
   // the move that gave you away: the earliest step any thread points at
   const slip = useMemo(() => {
     const hit = new Set(result.triggeredRules.flatMap((r) => r.links.map((l) => l.to)));
@@ -233,7 +235,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     setPhase("play");
     setRewinding(true);
     later(() => setRewinding(false), 900);
-    startDrone();
+    startDrone(rainy);
     sfx.whoosh();
     say(IDLE.rewind);
   }
@@ -258,15 +260,15 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     sfx.whoosh();
     if (shot + 1 >= intro.length) {
       setPhase("play");
-      startDrone();
+      startDrone(rainy);
     } else setShot(shot + 1);
   };
 
   // Night drone stops when the round goes away.
   useEffect(() => () => stopDrone(), []);
   useEffect(() => {
-    if (skipIntro) startDrone();
-  }, [skipIntro]);
+    if (skipIntro) startDrone(rainy);
+  }, [skipIntro, rainy]);
 
   // Heartbeat when his case gets close.
   const danger = result.riskScore / level.maxRisk;
@@ -299,7 +301,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
         }
         if (e.key === "Escape") {
           setPhase("play");
-          startDrone();
+          startDrone(rainy);
         }
         return;
       }
@@ -400,7 +402,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
               className="skip"
               onClick={() => {
                 setPhase("play");
-                startDrone();
+                startDrone(rainy);
               }}
             >
               Skip <kbd>Esc</kbd>
