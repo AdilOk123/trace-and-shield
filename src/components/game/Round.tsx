@@ -75,6 +75,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const [busy, setBusy] = useState(false);
   const [payout, setPayout] = useState(0);
   const [bestBefore, setBestBefore] = useState<number | undefined>(undefined);
+  const [vision, setVision] = useState(false); // hold V: see the night the way the public chain shows it
   const cityRef = useRef<HTMLDivElement>(null);
   const timers = useRef<number[]>([]);
   const lineKey = useRef(1);
@@ -268,7 +269,12 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
       }
       if (phase !== "play") return;
       const k = e.key.toLowerCase();
-      if (k === "s") act({ kind: "shield", amount: diveAmt, account }, IDLE.shield);
+      if (k === "v") {
+        if (!e.repeat && !vision) {
+          setVision(true);
+          sfx.whoosh();
+        }
+      } else if (k === "s") act({ kind: "shield", amount: diveAmt, account }, IDLE.shield);
       else if (k === "w") act({ kind: "unshield", amount: surfAmt, address: destination, account }, IDLE.unshield);
       else if (k === "r") build();
       else if (k === "1") act({ kind: "wait", ticks: 1 }, IDLE.wait);
@@ -281,6 +287,16 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  useEffect(() => {
+    const off = (e: KeyboardEvent) => e.key.toLowerCase() === "v" && setVision(false);
+    const blur = () => setVision(false);
+    window.addEventListener("keyup", off);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keyup", off);
+      window.removeEventListener("blur", blur);
+    };
+  }, []);
 
   if (phase === "casefile") {
     return <CaseFile level={level} steps={steps} result={result} ghost={ghost} onClose={() => setPhase("verdict")} onRetry={onRetry} />;
@@ -289,6 +305,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   const target =
     destination === level.sourceAddress ? "your own door" : destination === level.audit?.payeeAddress ? "the supplier" : `door ${destination.split("-").pop()}`;
   const current = phase === "intro" ? intro[shot] : null;
+  const seeing = (phase === "play" && vision) || !!current?.vision;
 
   return (
     <main className={`round phase-${phase}`}>
@@ -307,6 +324,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           warn={warn}
           camera={current?.cam ?? (phase === "caught" ? { x: 980, y: 380, z: 1.12 } : CAM.wide)}
           spotlight={current?.spot ?? null}
+          vision={seeing}
           quiet={phase === "intro"}
           onDoor={phase === "play" ? pickDoor : undefined}
           onChest={phase === "play" && level.accounts.length > 1 ? (a) => setAccount(a) : undefined}
@@ -344,6 +362,11 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
         <button className="menu-btn" onClick={() => onExit("hub")} aria-label="Back to the city">
           ← City
         </button>
+        {phase === "play" && (
+          <button className={`vision-btn ${vision ? "on" : ""}`} aria-pressed={vision} onClick={() => setVision((v) => !v)}>
+            His view <kbd>V</kbd>
+          </button>
+        )}
       </div>
 
       <ActionBar

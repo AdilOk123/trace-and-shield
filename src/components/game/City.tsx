@@ -50,6 +50,7 @@ interface Props {
   labels?: boolean;
   quiet?: boolean; // title-screen backdrop: no HUD-ish labels
   spotlight?: "eye" | "scale" | "lamp" | "river" | "you" | "doors" | null;
+  vision?: boolean; // the Watcher's view: only what the public chain shows
   onDoor?: (address: string) => void;
   onChest?: (account: string) => void;
   onBuild?: () => void;
@@ -91,6 +92,12 @@ const Backdrop = memo(function Backdrop() {
           style={i % 4 === 0 ? { animationDelay: `${(i % 7) * 0.6}s` } : undefined}
         />
       ))}
+      {[
+        { x: 260, y: 70, d: 0 },
+        { x: 1040, y: 46, d: 9 },
+      ].map((s, i) => (
+        <line key={i} x1={s.x} y1={s.y} x2={s.x + 90} y2={s.y + 36} className="shooting-star" style={{ animationDelay: `${s.d}s` }} />
+      ))}
       <g fill="#0d1326">
         {buildings.map((b, i) => (
           <g key={i}>
@@ -121,7 +128,15 @@ const LeftBank = memo(function LeftBank() {
         const c = i % 5;
         const r = Math.floor(i / 5);
         const lit = NEAR[i] < 0.35;
-        return <rect key={i} x={88 + c * 48} y={254 + r * 36} width={24} height={22} rx={2} fill={lit ? "#f4b728" : "#0b1020"} opacity={lit ? 0.42 : 1} />;
+        const x = 88 + c * 48;
+        const y = 254 + r * 36;
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width={24} height={22} rx={2} fill={lit ? "#f4b728" : "#0b1020"} opacity={lit ? 0.42 : 1} />
+            {/* a few neighbours keep their own hours */}
+            {!lit && NEAR[i] < 0.55 && <rect x={x} y={y} width={24} height={22} rx={2} fill="#f4b728" className="win-cycle" style={{ animationDuration: `${14 + NEAR[i + 40] * 20}s`, animationDelay: `-${NEAR[i + 80] * 30}s` }} />}
+          </g>
+        );
       })}
       <rect x={232} y={290} width={24} height={22} rx={2} fill="#ffd479" className="home-window" />
       <rect x={160} y={466} width={72} height={10} rx={2} fill="#252e4d" />
@@ -143,18 +158,15 @@ const RightBank = memo(function RightBank() {
         <g key={i}>
           <rect x={x} y={SURFACE - h} width={w} height={h} fill={i % 2 ? "#131a30" : "#10162a"} />
           {Array.from({ length: 8 }, (_, k) => {
-            const lit = NEAR[(i * 9 + k) % 400] < 0.3;
+            const n = NEAR[(i * 9 + k) % 400];
+            const lit = n < 0.3;
+            const wx = x + 14 + (k % 3) * Math.max(24, (w - 28) / 3);
+            const wy = SURFACE - h + 20 + Math.floor(k / 3) * 44;
             return (
-              <rect
-                key={k}
-                x={x + 14 + (k % 3) * Math.max(24, (w - 28) / 3)}
-                y={SURFACE - h + 20 + Math.floor(k / 3) * 44}
-                width={14}
-                height={20}
-                rx={2}
-                fill={lit ? "#f4b728" : "#0b1020"}
-                opacity={lit ? 0.4 : 1}
-              />
+              <g key={k}>
+                <rect x={wx} y={wy} width={14} height={20} rx={2} fill={lit ? "#f4b728" : "#0b1020"} opacity={lit ? 0.4 : 1} />
+                {!lit && n < 0.5 && <rect x={wx} y={wy} width={14} height={20} rx={2} fill="#f4b728" className="win-cycle" style={{ animationDuration: `${12 + n * 30}s`, animationDelay: `-${(n * 977) % 25}s` }} />}
+              </g>
             );
           })}
         </g>
@@ -319,6 +331,161 @@ function Seize({ from, delay }: { from: { x: number; y: number }; delay: number 
   );
 }
 
+/* ───────────────────────── life in the river ───────────────────────── */
+
+const FISH = [
+  { y: 612, s: 0.9, d: 34, delay: -4, dir: 1 },
+  { y: 668, s: 0.7, d: 46, delay: -21, dir: -1 },
+  { y: 724, s: 1.1, d: 40, delay: -12, dir: 1 },
+  { y: 646, s: 0.6, d: 52, delay: -33, dir: -1 },
+];
+
+const RiverLife = memo(function RiverLife() {
+  return (
+    <g clipPath="url(#river)" aria-hidden>
+      {FISH.map((f, i) => (
+        <g key={i} className={f.dir > 0 ? "swim-r" : "swim-l"} style={{ animationDuration: `${f.d}s`, animationDelay: `${f.delay}s` }}>
+          <g transform={`translate(${f.dir > 0 ? 360 : 1160} ${f.y}) scale(${f.dir * f.s} ${f.s})`}>
+            <g className="fish-wiggle" style={{ animationDelay: `${i * 0.3}s` }}>
+              <path d="M-18 0 C-10 -9 10 -9 16 0 C10 9 -10 9 -18 0 Z M-18 0 L-28 -8 L-26 0 L-28 8 Z" fill="#0f3550" />
+              <circle cx={9} cy={-2} r={1.4} fill="#6fb7e0" opacity={0.6} />
+            </g>
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+});
+
+function Bubbles({ x, n }: { x: number; n: number }) {
+  return (
+    <g aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <circle
+          key={i}
+          cx={x - 30 + ((i * 23) % 60)}
+          cy={CHEST_Y - 36}
+          r={1.8 + (i % 3)}
+          className="bubble"
+          style={{ animationDelay: `${i * 1.3}s`, animationDuration: `${4.2 + (i % 3) * 1.1}s` }}
+        />
+      ))}
+    </g>
+  );
+}
+
+/* ───────────────────────── his view: the public chain ───────────────────────── */
+
+const CIPHER = (() => {
+  const r = scatter(97, 9 * 128);
+  const hex = "0123456789abcdef";
+  return Array.from({ length: 9 }, (_, row) =>
+    Array.from({ length: 128 }, (_, i) => hex[Math.floor(r[row * 128 + i] * 16)])
+      .join("")
+      .replace(/(.{8})/g, "$1 "),
+  );
+})();
+
+function VCard({ x, y, head, body, amount, linked }: { x: number; y: number; head: string; body: string; amount: string; linked: boolean }) {
+  const w = 184;
+  const cx = clamp(x, w / 2 + 6, W - w / 2 - 6);
+  return (
+    <g className={`vision-card ${linked ? "linked" : ""}`}>
+      <rect x={cx - w / 2} y={y} width={w} height={62} rx={6} />
+      <text x={cx - w / 2 + 10} y={y + 17} className="vc-head">
+        {head}
+      </text>
+      <text x={cx - w / 2 + 10} y={y + 34} className="vc-body">
+        {body}
+      </text>
+      <text x={cx - w / 2 + 10} y={y + 54} className="vc-amt">
+        {amount}
+      </text>
+      {linked && (
+        <text x={cx + w / 2 - 10} y={y + 54} textAnchor="end" className="vc-linked">
+          linked
+        </text>
+      )}
+    </g>
+  );
+}
+
+/**
+ * What a Zcash block explorer shows him. A transparent→shielded transaction reveals the
+ * sending address, the amount entering the pool and when. A shielded→transparent one reveals
+ * the amount leaving, the receiving address and when. Inside the pool: ciphertext.
+ */
+function Vision({ level, deps, wds, built, linked, keys }: { level: LevelConfig; deps: ShieldStep[]; wds: UnshieldStep[]; built: number; linked: Set<string>; keys: number }) {
+  return (
+    <g className="vision" aria-hidden>
+      <rect x={-400} y={-400} width={W + 800} height={H + 800} fill="#0b0206" opacity={0.8} />
+      <rect x={-400} y={-400} width={W + 800} height={H + 800} fill="url(#scanlines)" />
+      <rect x={412} y={SURFACE} width={696} height={H - SURFACE} fill="#060308" />
+      <g clipPath="url(#river)">
+        {CIPHER.map((row, i) => (
+          <g key={i} className="cipher-row" style={{ animationDuration: `${24 + (i % 4) * 8}s`, animationDirection: i % 2 ? "reverse" : "normal" }}>
+            {[412, 1812].map((x) => (
+              <text key={x} x={x} y={SURFACE + 24 + i * 24} textLength={1400} lengthAdjust="spacing" className="cipher">
+                {row}
+              </text>
+            ))}
+          </g>
+        ))}
+      </g>
+      <line x1={412} x2={1108} y1={SURFACE} y2={SURFACE} className="vision-surface" />
+      <text x={36} y={186} className="vision-title">
+        THROUGH HIS EYE
+      </text>
+      <text x={36} y={210} className="vision-lede">
+        The public chain: which address, how much, and when.
+      </text>
+      <text x={760} y={SURFACE + 66} className="vision-pool">
+        SHIELDED POOL
+      </text>
+      <text x={760} y={SURFACE + 90} className="vision-sub">
+        encrypted notes: whose coins, how many, and where they move is unreadable
+      </text>
+      {level.accounts.map((a) => (
+        <text key={a} x={chestX(level, a)} y={CHEST_Y + 28} className="vision-q">
+          ?
+        </text>
+      ))}
+      {keys > 0 && (
+        <text x={760} y={H - 10} className="vision-sub">
+          {keys === 1 ? "A viewing key changed hands off-chain. It never touches his chain." : `${keys} viewing keys changed hands off-chain. They never touch his chain.`}
+        </text>
+      )}
+
+      {deps.map((d, i) => {
+        const x = buoyX(i);
+        const y = SURFACE - 134 - (i % 2) * 70;
+        return (
+          <g key={d.id}>
+            <path d={`M${YOUR_DOOR.x} 472 Q${(YOUR_DOOR.x + x) / 2} ${y - 30} ${x} ${SURFACE - 6}`} className="vision-edge" />
+            <circle cx={x} cy={SURFACE - 4} r={5} className="vision-dot" />
+            <VCard x={x} y={y} head={`${d.id} · tick ${d.tick}`} body={`${d.address} → pool`} amount={`${d.amount} in`} linked={linked.has(d.id)} />
+          </g>
+        );
+      })}
+      {wds.map((w, k) => {
+        const a = doorAnchor(w.address, level, built);
+        const from = clamp(a.x, 440, 1080);
+        const y = 318 - (k % 3) * 72;
+        return (
+          <g key={w.id}>
+            <path d={`M${from} ${SURFACE} Q${(from + a.x) / 2} ${SURFACE - 90} ${a.x} 476`} className="vision-edge" />
+            <text x={from} y={SURFACE + 22} className="vision-from">
+              ?
+            </text>
+            <line x1={clamp(a.x, 98, W - 98)} y1={y + 62} x2={a.x} y2={472} className="vision-tie" />
+            <VCard x={a.x} y={y} head={`${w.id} · tick ${w.tick}`} body={`pool → ${w.address}`} amount={`${w.amount} out`} linked={linked.has(w.id)} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /* ───────────────────────── the scene ───────────────────────── */
 
 export default function City(p: Props) {
@@ -348,6 +515,13 @@ export default function City(p: Props) {
   const lookX = look ? clamp((look.x - EYE.x) / 50, -12, 12) : 0;
   const lookY = look ? clamp((look.y - EYE.y) / 60, -3, 7) : 2;
 
+  // the more he can prove, the wider he stares
+  const proven = p.threads ?? result;
+  const suspicion = clamp(proven.riskScore / Math.max(1, level.maxRisk), 0, 1);
+  const lid = eyeState === "closed" ? 1 : eyeState === "alert" ? 0.03 : 0.44 - 0.38 * suspicion;
+  const pupil = 7 + 4 * suspicion;
+  const linked = new Set(proven.triggeredRules.flatMap((r) => r.links.flatMap((l) => [l.from, l.to])));
+
   const tick = result.state.tick;
   const pMoon = p.quiet ? 0.6 : clamp(tick / Math.max(1, level.tickLimit), 0, 1);
   // crosses the open sky right of the tower, clear of the HUD panels, the scale and the speech bubble
@@ -366,7 +540,7 @@ export default function City(p: Props) {
   const flightStep = flight ? steps.find((s) => s.id === flight.txId) : undefined;
 
   return (
-    <div className={`city ${p.spotlight ? `spot-${p.spotlight}` : ""}`}>
+    <div className={`city ${p.spotlight ? `spot-${p.spotlight}` : ""} ${p.vision ? "in-vision" : ""}`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="city-svg" role="group" aria-label="The city at night: your block, the river, the Watcher's tower and the street of doors">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -407,6 +581,12 @@ export default function City(p: Props) {
           <clipPath id="river">
             <rect x={412} y={SURFACE - 4} width={696} height={H} />
           </clipPath>
+          <clipPath id="eyeClip">
+            <ellipse cx={EYE.x} cy={EYE.y} rx={47} ry={29} />
+          </clipPath>
+          <pattern id="scanlines" width={4} height={4} patternUnits="userSpaceOnUse">
+            <rect width={4} height={1} fill="#ff2d3a" opacity={0.09} />
+          </pattern>
         </defs>
 
         <g className="camera" style={camStyle}>
@@ -435,10 +615,19 @@ export default function City(p: Props) {
             <g className={`sense sense-eye ${warn.eye ? "warn" : ""}`}>
               <g className="eyeball">
                 <ellipse cx={EYE.x} cy={EYE.y} rx={46} ry={28} fill="#ebe5d2" />
-                <g style={{ transform: `translate(${lookX}px, ${lookY}px)`, transition: "transform 600ms cubic-bezier(0.22,1,0.36,1)" }}>
-                  <circle cx={EYE.x} cy={EYE.y} r={18} fill={eyeState === "alert" || warn.eye ? "#e5484d" : "#d99a14"} className="iris" />
-                  <circle cx={EYE.x} cy={EYE.y} r={7.5} fill="#05070d" />
-                  <circle cx={EYE.x - 5} cy={EYE.y - 6} r={3} fill="#fff" opacity={0.8} />
+                <g className="eye-scan">
+                  <g style={{ transform: `translate(${lookX}px, ${lookY}px)`, transition: "transform 600ms cubic-bezier(0.22,1,0.36,1)" }}>
+                    <circle cx={EYE.x} cy={EYE.y} r={18} fill={eyeState === "alert" || warn.eye ? "#e5484d" : "#d99a14"} className="iris" />
+                    <circle cx={EYE.x} cy={EYE.y} r={pupil} fill="#05070d" className="pupil" />
+                    <circle cx={EYE.x - 5} cy={EYE.y - 6} r={3} fill="#fff" opacity={0.8} />
+                  </g>
+                </g>
+              </g>
+              {/* the lid: heavy while he knows nothing, wide open as his case grows */}
+              <g clipPath="url(#eyeClip)">
+                <g className="lid" style={{ ["--lid" as string]: lid }}>
+                  <path d={`M${EYE.x - 52} ${EYE.y - 31} H${EYE.x + 52} V${EYE.y + 18} Q${EYE.x} ${EYE.y + 38} ${EYE.x - 52} ${EYE.y + 18} Z`} fill="#1a2140" />
+                  <path d={`M${EYE.x + 52} ${EYE.y + 18} Q${EYE.x} ${EYE.y + 38} ${EYE.x - 52} ${EYE.y + 18}`} fill="none" stroke="#5a6488" strokeWidth={3} vectorEffect="non-scaling-stroke" />
                 </g>
               </g>
               <path d={`M${EYE.x - 50} ${EYE.y} Q${EYE.x} ${EYE.y - 40} ${EYE.x + 50} ${EYE.y}`} fill="none" stroke="#2a3354" strokeWidth={4} />
@@ -591,6 +780,7 @@ export default function City(p: Props) {
               <path className="wave" d={`M300 ${SURFACE} ${Array.from({ length: 30 }, (_, i) => `q 20 ${i % 2 ? 5 : -5} 40 0`).join(" ")} V${SURFACE + 30} H300 Z`} fill="#123049" opacity={0.85} />
               <path className="wave slow" d={`M260 ${SURFACE + 4} ${Array.from({ length: 30 }, (_, i) => `q 24 ${i % 2 ? 4 : -4} 48 0`).join(" ")}`} fill="none" stroke="#2c5a7d" strokeWidth={2} opacity={0.7} />
             </g>
+            <RiverLife />
             {!p.quiet && (
               <text x={760} y={744} textAnchor="middle" className="depth-label">
                 Shielded pool: the Watcher only sees the surface
@@ -604,6 +794,7 @@ export default function City(p: Props) {
               return (
                 <g key={a} className={`chest ${p.onChest ? "clickable" : ""}`} onClick={p.onChest ? () => p.onChest!(a) : undefined} role={p.onChest ? "button" : undefined} aria-label={`${a} chest, ${bal}`}>
                   <ellipse cx={x} cy={CHEST_Y + 8} rx={110} ry={44} fill="url(#chestGlow)" opacity={glow} />
+                  {bal > 0 && <Bubbles x={x} n={Math.min(6, 2 + Math.floor(bal / 25))} />}
                   {Array.from({ length: Math.min(14, Math.ceil(bal / 8)) }, (_, i) => (
                     <ellipse key={i} cx={x - 70 + ((i * 37) % 140)} cy={CHEST_Y + 32 + ((i * 11) % 8)} rx={6} ry={2.4} fill="#d99a14" opacity={0.7} />
                   ))}
@@ -639,6 +830,8 @@ export default function City(p: Props) {
               <ellipse cx={960} cy={SURFACE - 6} rx={300} ry={18} fill="#9fb3dc" opacity={0.06} filter="url(#soft)" className="fog-b" />
             </g>
           </g>
+
+          {p.vision && <Vision level={level} deps={deps} wds={wds} built={built} linked={linked} keys={result.state.disclosedAccounts.length} />}
 
           {/* ── the Watcher's threads ── */}
           <g className="threads">

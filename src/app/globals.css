@@ -50,6 +50,10 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .chip small { color: var(--gold-2); margin-left: 6px; }
 .menu-btn { position: absolute; left: 16px; bottom: 16px; z-index: 6; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); }
 .menu-btn:hover { color: var(--text); }
+.vision-btn { position: absolute; right: 16px; bottom: 16px; z-index: 6; display: inline-flex; gap: 8px; align-items: center; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(229, 72, 77, 0.45); background: var(--panel); color: #ffb3b5; }
+.vision-btn:hover, .vision-btn.on { background: #2a0a0f; border-color: var(--red); color: #fff; }
+.vision-title { font: 800 22px/1 var(--font-display); letter-spacing: 0.24em; fill: #ff4d55; }
+.vision-lede { font-size: 14px; fill: #ffb3b5; }
 .room > .menu-btn { top: 16px; bottom: auto; }
 
 /* ── the scene ───────────────────────────────────────── */
@@ -74,6 +78,51 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .eye-alert .eyeball { animation: eyepulse 600ms var(--ease) 2; }
 @keyframes eyepulse { 40% { transform: scale(1.12); } }
 .iris { transition: fill 300ms var(--ease); }
+.pupil { transition: r 700ms var(--ease); }
+
+/* his lid: --lid is how much of the eye it covers; it blinks on its own and eases between moods */
+@property --lid { syntax: "<number>"; inherits: true; initial-value: 0.44; }
+.lid { transform-origin: 800px 88px; transform: scaleY(var(--lid)); transition: --lid 900ms var(--ease); animation: lidblink 6.5s ease-in-out infinite; }
+@keyframes lidblink { 0%, 90%, 100% { transform: scaleY(var(--lid)); } 93% { transform: scaleY(1); } 96% { transform: scaleY(var(--lid)); } }
+.eye-closed .lid { animation: none; }
+.eye-scan { animation: eyescan 11s ease-in-out infinite; }
+@keyframes eyescan { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 55% { transform: translateX(6px); } 70% { transform: translateX(6px); } }
+
+/* the city keeps living */
+.win-cycle { opacity: 0; animation: wincycle 20s steps(1, end) infinite; }
+@keyframes wincycle { 0% { opacity: 0.42; } 40% { opacity: 0; } 100% { opacity: 0; } }
+.shooting-star { stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 30 200; stroke-dashoffset: 230; opacity: 0; animation: shoot 17s linear infinite; }
+@keyframes shoot { 0% { stroke-dashoffset: 230; opacity: 0; } 1% { opacity: 0.9; } 5% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.swim-r { animation: swim-r 40s linear infinite; }
+.swim-l { animation: swim-l 40s linear infinite; }
+@keyframes swim-r { from { transform: translateX(0); } to { transform: translateX(840px); } }
+@keyframes swim-l { from { transform: translateX(0); } to { transform: translateX(-840px); } }
+.fish-wiggle { animation: wiggle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes wiggle { 50% { transform: translateY(3px) rotate(4deg); } }
+.bubble { fill: none; stroke: #9fd3ff; stroke-width: 1; opacity: 0; animation: rise 5s ease-in infinite; }
+@keyframes rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.55; } 85% { opacity: 0.4; } 100% { opacity: 0; transform: translate(6px, -112px); } }
+
+/* through his eye: the public chain, nothing else */
+.vision { animation: fade 280ms var(--ease) both; }
+.cipher { font: 600 13px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; fill: #ff4d55; opacity: 0.2; }
+.cipher-row { animation: cipher 28s linear infinite; }
+@keyframes cipher { to { transform: translateX(-1400px); } }
+.vision-surface { stroke: #ff4d55; stroke-width: 2; stroke-dasharray: 6 6; animation: vdash 1.2s linear infinite; }
+@keyframes vdash { to { stroke-dashoffset: -12; } }
+.vision-pool { font: 800 26px/1 var(--font-display); letter-spacing: 0.32em; fill: #ffb3b5; text-anchor: middle; }
+.vision-sub { font-size: 14px; fill: #ff8a8d; text-anchor: middle; }
+.vision-q { font: 800 56px/1 var(--font-display); fill: #ff4d55; opacity: 0.45; text-anchor: middle; }
+.vision-from { font: 800 18px/1 var(--font-display); fill: #ff8a8d; text-anchor: middle; }
+.vision-edge { fill: none; stroke: #ff4d55; stroke-width: 2; stroke-dasharray: 5 7; opacity: 0.85; animation: vdash 0.9s linear infinite; }
+.vision-tie { stroke: #ff4d55; stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.6; }
+.vision-dot { fill: #ff4d55; }
+.vision-card rect { fill: rgba(22, 4, 9, 0.94); stroke: #ff4d55; stroke-width: 1.5; }
+.vision-card.linked rect { stroke: #fff; stroke-width: 2.5; }
+.vc-head { font: 600 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; fill: #ff8a8d; }
+.vc-body { font: 600 12px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; fill: #ffd6d7; }
+.vc-amt { font: 800 17px/1 var(--font-display); fill: #fff; }
+.vc-linked { font: 700 10px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; fill: #fff; }
+.in-vision .threads .thread path { stroke: #fff; }
 .sense-scale .tag { animation: swing 3.4s ease-in-out infinite; }
 @keyframes swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 .tag-amt { font-size: 15px; font-weight: 700; fill: var(--gold-2); }
@@ -298,6 +347,16 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .cf-fixes { display: grid; gap: 10px; }
 .cf-fixes li { padding: 12px 14px; border-radius: 12px; background: #11162a; border-left: 3px solid var(--gold); color: var(--text-2); line-height: 1.5; }
 .cf-fixes b { color: var(--text); }
+.cf-real-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.real-card { padding: 14px 16px; border-radius: 12px; background: #11162a; border: 1px solid var(--line); border-top: 3px solid var(--tone, var(--gold)); }
+.real-card p { color: var(--text-2); font-size: 13px; line-height: 1.55; }
+.real-card .real-name { font: 600 15px/1.2 var(--font-display); color: var(--tone, var(--gold)); margin-bottom: 6px; }
+.real-card .real-what { color: var(--text); font-weight: 600; margin-bottom: 4px; }
+.real-card.eye { --tone: #ff8a8d; }
+.real-card.scale { --tone: #ffd479; }
+.real-card.lamp { --tone: #fff3c4; }
+.real-card.key { --tone: var(--green); }
+.act.vision-on { background: #2a0a0f; border-color: var(--red); color: #fff; }
 .badge { font: 600 11px/1 var(--font-ui); padding: 4px 8px; border-radius: 6px; background: var(--raised); color: var(--muted); }
 .badge.ai { background: rgba(76, 195, 138, 0.15); color: var(--green); }
 .cf-report p { color: var(--text-2); font-size: 15px; line-height: 1.6; }
@@ -401,7 +460,7 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
   .hub-cards { grid-template-columns: 1fr; }
   .safehouse { grid-template-columns: 1fr; }
   .shop { max-height: none; border-left: 0; }
-  .cf-versus, .cf-cols { grid-template-columns: 1fr; }
+  .cf-versus, .cf-cols, .cf-real-grid { grid-template-columns: 1fr; }
   .checks li { grid-template-columns: 1fr; gap: 2px; }
 }
 /* phones: the city is a thin strip, so the HUD shrinks to the numbers */

@@ -54,6 +54,34 @@ function Row({ name, c }: { name: string; c: Check }) {
 
 const HOLD: Record<TxStep["kind"], number> = { shield: 2600, unshield: 4600, wait: 1700, disclose: 2300 };
 
+/** How each sense maps onto the real protocol. Plain claims only; each holds for Sapling and Orchard. */
+const REAL = [
+  {
+    name: "The Eye",
+    tone: "eye",
+    what: "Transparent addresses are public, like Bitcoin addresses.",
+    how: "Every payment to a t-address can be linked to every other. A shielded wallet can give each payer a fresh diversified address, and nobody can tell those addresses belong to the same wallet.",
+  },
+  {
+    name: "The Scale",
+    tone: "scale",
+    what: "Inside the pool, amounts are encrypted. At the edge, they are not.",
+    how: "When coins enter or leave the shielded pool, the amount crossing the boundary is public. Don't take out what you put in. Better still, pay shielded to shielded, and no amount ever surfaces.",
+  },
+  {
+    name: "The Lamp",
+    tone: "lamp",
+    what: "Every transaction sits in a public block with a height and a time.",
+    how: "Going in and straight back out lets anyone line the two up. Waiting while other people's transactions pass through the pool makes yours one of many.",
+  },
+  {
+    name: "The Key",
+    tone: "key",
+    what: "A viewing key shows an account's activity without letting anyone spend it.",
+    how: "You can give an auditor the viewing key for one account instead of your whole wallet. They see that account's transactions; the chain and everyone else still see nothing.",
+  },
+];
+
 export default function CaseFile({ level, steps, result, ghost, onClose, onRetry }: Props) {
   const ghostSteps = useMemo(() => (ghost ? buildSteps(ghost.drafts, level).steps : []), [ghost, level]);
   const ghostBetter = !!ghost && (ghost.result.battle.rank !== result.battle.rank || ghost.result.battle.kept > result.battle.kept);
@@ -62,6 +90,23 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
   const [landed, setLanded] = useState(-1);
   const [paused, setPaused] = useState(false);
   const [report, setReport] = useState<{ narration: string; source: string } | null>(null);
+  const [vision, setVision] = useState(false);
+
+  // Hold V to watch the replay through his eye.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "v" || e.repeat) return;
+      setVision(true);
+      sfx.whoosh();
+    };
+    const off = (e: KeyboardEvent) => e.key.toLowerCase() === "v" && setVision(false);
+    window.addEventListener("keydown", on);
+    window.addEventListener("keyup", off);
+    return () => {
+      window.removeEventListener("keydown", on);
+      window.removeEventListener("keyup", off);
+    };
+  }, []);
 
   const route = part === "ghost" ? ghostSteps : steps;
   const prefix = route.slice(0, idx);
@@ -164,6 +209,18 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
               </ul>
             </section>
           )}
+          <section className="cf-real">
+            <h2>In real Zcash</h2>
+            <div className="cf-real-grid">
+              {REAL.map((r) => (
+                <div key={r.name} className={`real-card ${r.tone}`}>
+                  <p className="real-name">{r.name}</p>
+                  <p className="real-what">{r.what}</p>
+                  <p>{r.how}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <section className="cf-report">
             <h2>
               The Watcher&apos;s report <span className={`badge ${report?.source === "ai" ? "ai" : ""}`}>{report ? (report.source === "ai" ? "AI" : "scripted") : "…"}</span>
@@ -223,6 +280,7 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
           eye={part === "ghost" && isLanded && newest?.kind === "unshield" ? "closed" : checks && (checks.eye.fired || checks.scale.fired || checks.lamp.fired) ? "alert" : "open"}
           camera={CAM.wide}
           labels
+          vision={vision}
         >
           <div className="cf-banner">
             <span className={`cf-tag ${part}`}>{part === "ghost" ? "Ghost route" : "Your route"}</span>
@@ -267,6 +325,9 @@ export default function CaseFile({ level, steps, result, ghost, onClose, onRetry
               Skip to the ghost
             </button>
           )}
+          <button className={`act act-small ${vision ? "vision-on" : ""}`} aria-pressed={vision} onClick={() => setVision((v) => !v)}>
+            His view <kbd>V</kbd>
+          </button>
           <button className="act act-small" onClick={() => setPart("end")}>
             Summary
           </button>

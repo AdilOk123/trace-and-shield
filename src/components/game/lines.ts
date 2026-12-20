@@ -21,6 +21,7 @@ export interface Shot {
   text: string;
   spot?: "eye" | "scale" | "lamp" | "river" | "you" | "doors";
   title?: string;
+  vision?: boolean; // show the scene the way the public chain shows it
 }
 
 export function storyIntro(index: number, l: LevelConfig): Shot[] {
@@ -30,6 +31,7 @@ export function storyIntro(index: number, l: LevelConfig): Shot[] {
       { cam: CAM.you, who: "narrator", spot: "you", text: `This is you. That door is public: everyone knows it's yours. You have ${l.startingBudget} coins to move.` },
       { cam: CAM.river, who: "narrator", spot: "river", text: "The river is Zcash's shielded pool. Coins that sink are encrypted. Underwater, nobody can follow them." },
       { cam: CAM.tower, who: "watcher", text: "Nobody but me. I can't see underwater, but I see the surface. Every coin that goes in. Every coin that comes out." },
+      { cam: { x: 800, y: 470, z: 1.15 }, who: "watcher", vision: true, text: "This is your city the way I see it. Every move at the surface is written down in public, forever. The river is noise. Hold V any time and look through my eye." },
       { cam: CAM.eye, who: "watcher", spot: "eye", text: "My Eye remembers every door tied to you. Surface at one of them and I know it's you." },
       { cam: CAM.scale, who: "watcher", spot: "scale", text: `My Scale weighs what sinks. If the same weight surfaces, give or take ${l.amountTolerance}, it's yours.` },
       { cam: CAM.lamp, who: "watcher", spot: "lamp", text: `And after every dive, my Lamp watches the river for ${l.timingWindow} ticks. Nobody else surfaces that fast.` },
