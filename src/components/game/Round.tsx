@@ -16,6 +16,7 @@ import { earnedIds, MEDALS } from "./medals";
 import { CAM, ESCAPE, IDLE, TAUNT, type Shot } from "./lines";
 import { weatherOf } from "./layout";
 import { sfx, startDrone, stopDrone } from "./sfx";
+import { resultLine } from "./shareCard";
 import { balance, settleRound, useSave, type RoundKind } from "./store";
 import Verdict from "./Verdict";
 
@@ -453,6 +454,7 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
           payout={payout}
           storyBest={round.kind !== "job" ? bestBefore : undefined}
           wallet={balance(save)}
+          share={resultLine(level.name, steps, result)}
           medals={medalsBefore ? MEDALS.filter((m) => m.has(save) && !medalsBefore.includes(m.id)) : []}
           actions={verdictActions}
           tip={round.kind === "story" && !onNext && result.outcome === "victory"}

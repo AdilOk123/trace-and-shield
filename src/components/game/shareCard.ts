@@ -1,4 +1,18 @@
-import type { Rank } from "@/lib/types";
+import type { EvalResult, Rank, TxStep } from "@/lib/types";
+
+/**
+ * A spoiler-free line for chats, Wordle-style: the shape of your route, no amounts.
+ * 🌊 sink · ⏳ one tick · 🚪 a surface he couldn't tie to you · 🔴 one he could · 🔑 a viewing key
+ */
+export function resultLine(levelName: string, steps: TxStep[], result: EvalResult): string {
+  const tied = new Set(result.triggeredRules.flatMap((r) => r.links.map((l) => l.to)));
+  const route = steps
+    .map((s) => (s.kind === "shield" ? "🌊" : s.kind === "wait" ? "⏳".repeat(s.ticks) : s.kind === "disclose" ? "🔑" : tied.has(s.id) ? "🔴" : "🚪"))
+    .join("");
+  const b = result.battle;
+  const how = result.outcome === "victory" ? `kept ${b.kept}` : "caught";
+  return [`Trace & Shield · ${levelName}`, `${b.rank} · ${how} · his case ${result.riskScore}/${result.maxRisk}`, route].join("\n");
+}
 
 /** A 1200×630 PNG of one night, drawn with Canvas 2D so it needs no library and no server. */
 export interface CardData {

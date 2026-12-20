@@ -17,9 +17,10 @@ interface Props {
   actions: Array<{ label: string; onClick: () => void; primary?: boolean; key?: string }>;
   tip?: boolean; // campaign complete: offer the ZEC tip QR when an address is configured
   medals?: Medal[]; // earned by this night
+  share?: string; // the spoiler-free text line (resultLine)
 }
 
-export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [] }: Props) {
+export default function Verdict({ level, result, payout, storyBest, wallet, actions, tip, medals = [], share }: Props) {
   const b = result.battle;
   const win = result.outcome === "victory";
   const fail = result.failureReasons[0];
@@ -45,6 +46,12 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
 
   const rain = Math.min(36, Math.ceil(payout / 4));
   const [card, setCard] = useState<"idle" | "making" | "done" | "failed">("idle");
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
+  const copy = () =>
+    navigator.clipboard
+      .writeText(`${share}\n${location.origin}`)
+      .then(() => setCopied("done"))
+      .catch(() => setCopied("failed"));
   const saveCard = async () => {
     setCard("making");
     try {
@@ -162,6 +169,11 @@ export default function Verdict({ level, result, payout, storyBest, wallet, acti
             <button className="act act-card" onClick={saveCard} disabled={card === "making"}>
               {card === "making" ? "Drawing…" : card === "done" ? "Card saved" : card === "failed" ? "Couldn't draw the card" : "Save your card"}
             </button>
+            {share && (
+              <button className="act act-card" onClick={copy} title={share}>
+                {copied === "done" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy result"}
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -19,7 +19,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 - **His view**: hold **V** at any time to see the city the way an on-chain observer does. The river becomes ciphertext, and every surface move turns into a public record (address, amount, tick).
 - **In real Zcash**: the case file maps each sense to the real chain: transparent addresses, the amount crossing the pool boundary, block time, and viewing keys.
 - **Safehouse**: spend what you keep on furniture, music, and the Scanner gadget.
-- **Night card**: save a 1200×630 card of your result to share.
+- **Share**: save a 1200×630 card of your night, or copy a spoiler-free line for chats: the shape of your route (🌊⏳⏳⏳🚪🚪) without a single amount.
 - **Medals**: ten of them, from *Lesson learned* (get caught once; everybody does) to *Phantom* (rank S on all three nights). They pop on the verdict and fill a case in the safehouse.
 
 | Caught | His view (hold V) |
@@ -35,7 +35,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # 71 tests
+npm test        # 73 tests
 ```
 
 Optional env: `OVERPAY_API_KEY` for the AI-written Watcher report (without it, a scripted report is used), and `NEXT_PUBLIC_ZCASH_ADDRESS` for the tip QR.
