@@ -8,6 +8,7 @@ import { buildSteps } from "@/lib/validation";
 import City from "./City";
 import { EYE, H as SCENE_H, W as SCENE_W } from "./layout";
 import { CATALOG } from "./Safehouse";
+import { MEDALS } from "./medals";
 import { setMuted, sfx } from "./sfx";
 import { balance, updateSave, useSave } from "./store";
 
@@ -68,6 +69,7 @@ export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
     el.style.setProperty("--gy", `${Math.max(-4, Math.min(8, (y - EYE.y) / 45))}px`);
   };
 
+  const medals = MEDALS.filter((m) => m.has(save)).length;
   return (
     <main className={`hub ${cold ? "cold" : ""}`} onPointerMove={onMove}>
       <div className="hub-city" aria-hidden ref={cityRef}>
@@ -81,6 +83,12 @@ export default function Hub({ onStory, onJob, onDaily, onSafehouse }: Props) {
       <div className="hub-shade" />
 
       <header className="hub-top">
+        <button className="medal-chip" onClick={onSafehouse} aria-label={`${medals} of ${MEDALS.length} medals. Open your safehouse`}>
+          <span className="medal-coin" aria-hidden>
+            {medals}
+          </span>
+          of {MEDALS.length} medals
+        </button>
         <span className="purse">
           <span className="coin-dot" aria-hidden /> {purse}
         </span>
