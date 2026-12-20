@@ -11,6 +11,7 @@ import type { EvalResult, LevelConfig, StepDraft, TxStep } from "@/lib/types";
 import { appendStep } from "@/lib/validation";
 import ActionBar from "./ActionBar";
 import CaseFile from "./CaseFile";
+import Investigation from "./Investigation";
 import City, { type Flight, type Warn } from "./City";
 import Hud, { type Hit, type Line } from "./Hud";
 import { earnedIds, MEDALS } from "./medals";
@@ -21,7 +22,7 @@ import { resultLine } from "./shareCard";
 import { balance, settleRound, useSave, type RoundKind } from "./store";
 import Verdict from "./Verdict";
 
-type Phase = "intro" | "play" | "caught" | "escape" | "verdict" | "casefile";
+type Phase = "intro" | "play" | "caught" | "escape" | "verdict" | "casefile" | "replay";
 
 interface Props {
   round: RoundKind;
@@ -361,7 +362,10 @@ export default function Round({ round, level, intro, ghost, skipIntro, onExit, o
   }, []);
 
   if (phase === "casefile") {
-    return <CaseFile level={level} steps={steps} result={result} ghost={ghost} onClose={() => setPhase("verdict")} onRetry={onRetry} />;
+    return <Investigation level={level} steps={steps} result={result} ghost={ghost} onClose={() => setPhase("verdict")} onReplay={() => setPhase("replay")} />;
+  }
+  if (phase === "replay") {
+    return <CaseFile level={level} steps={steps} result={result} ghost={ghost} onClose={() => setPhase("casefile")} onRetry={onRetry} />;
   }
 
   const target =

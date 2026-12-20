@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CaseFile from "@/components/game/CaseFile";
+import Investigation from "@/components/game/Investigation";
 import Hub from "@/components/game/Hub";
 import { caseIntro, dailyIntro, storyIntro } from "@/components/game/lines";
 import Round from "@/components/game/Round";
@@ -18,7 +19,7 @@ import type { EvalResult, LevelConfig, TxStep } from "@/lib/types";
 type Screen =
   | { name: "hub" }
   | { name: "safehouse" }
-  | { name: "report" }
+  | { name: "report"; replay?: boolean }
   | { name: "round"; round: RoundKind; job: Job | null; attempt: number; skipIntro: boolean };
 
 /** The last finished night, for the investigation terminal. This visit only. */
@@ -57,7 +58,12 @@ export default function Home() {
 
   const hub = () => setScreen({ name: "hub" });
   if (screen.name === "safehouse") return <Safehouse onBack={hub} />;
-  if (screen.name === "report" && report) return <CaseFile {...report} onClose={hub} />;
+  if (screen.name === "report" && report)
+    return screen.replay ? (
+      <CaseFile {...report} onClose={() => setScreen({ name: "report" })} />
+    ) : (
+      <Investigation {...report} onClose={hub} onReplay={() => setScreen({ name: "report", replay: true })} />
+    );
   if (!round || !level)
     return (
       <Hub

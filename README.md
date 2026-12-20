@@ -15,6 +15,7 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 - **Three story nights**: Glass Wallet, The Timing Trap, Selective Audit (viewing keys).
 - **The city**: a hand-built isometric city, drawn in code (no image assets). Seven districts around a river with three bridges (suspension, arch, truss): **Operations HQ** (the case board), the **Investigation terminal** (your last case, re-opened), **the Archive** (his file on you, your record), your **safehouse**, the financial towers, the old quarter and the harbor works. His tower stands on the river; after dark its eye glows and its searchlight sweeps the streets.
 - **Day, sundown and night**: each has its own light, not a filter. Day has warm sun, blue water and glass that reflects the sky. Night has violet shadows, amber windows, reflections on the river and rain. Every case happens at a set hour and under a set sky (payroll by day, the last train after dark in the rain), and both the city and the round follow it. A switch in the corner lets you pick the hour yourself.
+- **Investigation terminal**: after every night, the night as a timeline you can scrub or play. Your known address is on top, the river in the middle and the doors below. His links arc across the river, one colour per sense, and close calls are dashed and marked as not evidence. Switch between his view (the river is encrypted), the auditor's view (only what the viewing key opens; over-disclosure is marked) and yours (the river's real balance). Click any move or link to measure it against the Eye, the Scale and the Lamp. His case is re-run on the night so far at every tick.
 - **Case files**: the case you're reading opens as a paper dossier with a rubber stamp for its difficulty, its terms and his intel on you.
 - **Case board**: eight kinds of case, each a real change to the rules: payroll across 3 doors, a last train with barely enough night, a supplier audit, thin margins, a glass house that must prove one payment and hide the rest, his own adaptive job, and **Operation: Three Bridges**, three stages where what you keep and what he learns carry over. Every case is proven winnable, terms included, before it's offered. Meet the contract and the client pays a fee on top of what you keep.
 - **Before every move**: the action bar shows exactly what the public chain will record (`pool → t1-fresh-2 · 36 · tick 7 · fee 1`) and what stays hidden.
@@ -30,8 +31,10 @@ If his case passes the limit, you're **caught**: he freezes the linked coins, an
 | The city by day | Case board and dossier |
 |---|---|
 | ![The same city in daylight: sun, blue river, rooftops and trees](docs/screens/city-day.jpg) | ![The case board: eight clients, the open file stamped by difficulty](docs/screens/case-select.jpg) |
-| **A case after dark, in the rain** | **The investigation replay** |
-| ![Last train: a red thread from your deposit to the door, the Lamp lit](docs/screens/active-case.jpg) | ![The case file names the sense that caught you and why](docs/screens/investigation.png) |
+| **A case after dark, in the rain** | **Investigation terminal** |
+| ![Last train: a red thread from your deposit to the door, the Lamp lit](docs/screens/active-case.jpg) | ![The night as a timeline: his Lamp link from the dive to a withdrawal, the river encrypted, a close call marked as not evidence](docs/screens/investigation.png) |
+| **What a viewing key opens** | |
+| ![Auditor's view: one key opened the whole account, so a private withdrawal is marked over-disclosed](docs/screens/audit-view.png) | |
 | **Caught** | **His view (hold V)** |
 | ![Caught: three threads tie your withdrawal to your deposit](docs/screens/caught.jpg) | ![His view: the pool is ciphertext, the surface is a public ledger](docs/screens/vision.jpg) |
 | **Case file** | **Safehouse** |
