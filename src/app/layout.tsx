@@ -5,9 +5,13 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-ui", subsets: ["latin"] });
 const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"] });
 
+const description = "A stealth game about Zcash's shielded pool. Sink your coins into the river and surface them where the Watcher can't tie them to you.";
+
 export const metadata: Metadata = {
   title: "Trace & Shield",
-  description: "Get your coins past the Watcher: a Zcash privacy duel",
+  description,
+  openGraph: { title: "Trace & Shield", description, type: "website" },
+  twitter: { card: "summary_large_image", title: "Trace & Shield", description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
