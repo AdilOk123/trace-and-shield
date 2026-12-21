@@ -33,6 +33,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--deep); color: var(--text); overflow-x: hidden; }
 body { font-family: var(--font-ui), system-ui, sans-serif; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, b, strong, button, dt, dd, small, span {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.38; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
@@ -425,7 +429,12 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .citymap .marker-foot { fill: #f1e9d9; }
 .citymap .marker-plate { fill: #0b0e19; stroke: rgba(241, 233, 217, 0.35); stroke-width: 1; }
 .citymap .marker-icon { fill: none; stroke: #d6a64b; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.citymap .marker-text { font: 600 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; fill: #f1e9d9; }
+.citymap .marker-text {
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  fill: #f1e9d9;
+}
 .citymap .marker:hover .marker-plate { stroke: #f1e9d9; }
 .citymap .marker.sel .marker-plate { fill: #e5ff55; stroke: #e5ff55; }
 .citymap .marker.sel .marker-text { fill: #0b0e19; }
@@ -479,12 +488,12 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .sheet-head .mono { color: var(--muted); font-size: 12px; }
 .sheet h3 { margin: 4px 0 0; font: 600 22px/1.15 var(--font-display); color: var(--archive); }
 .sheet-client { color: var(--brass); font-size: 13px; }
-.sheet-objective { font-size: 15px; line-height: 22px; color: var(--archive); }
+.sheet-objective { font-size: 15px; line-height: 22px; color: var(--archive); overflow-wrap: anywhere; }
 .sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 .sheet-grid > div { padding: 8px 10px; background: var(--ink); }
 .district > .sheet-grid > div { background: var(--midnight); }
 .sheet-grid dt { font: 500 10px/14px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.sheet-grid dd { margin-top: 2px; font-size: 17px; color: var(--archive); }
+.sheet-grid dd { margin-top: 2px; font-size: 17px; color: var(--archive); overflow-wrap: anywhere; }
 .sheet-rows > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px dashed var(--line); }
 .sheet-rows dt { font: 500 10px/20px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .sheet-rows dd { color: var(--text-2); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
@@ -506,12 +515,12 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .district-tabs button .icon { color: var(--text-2); transition: color 160ms var(--ease), transform 160ms var(--ease); }
 .district-tabs button:hover .icon { transform: translateY(-1px); }
 .district-tabs button.on .icon { color: var(--signal); }
-.district { gap: 16px; padding: 26px 26px 32px; }
+.district { gap: 16px; padding: 26px 26px 32px; min-width: 0; }
 .district h2 { font: 400 40px/1 var(--font-serif); letter-spacing: -0.01em; }
 .kicker { display: flex; align-items: center; gap: 12px; }
 .kicker::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
 .lede { font: 400 15.5px/23px var(--font-ui); }
-.act { border-radius: 3px; }
+.act { border-radius: 3px; white-space: normal; text-align: left; }
 .act-hero { height: 50px; padding: 0 16px 0 20px; gap: 18px; font-size: 15px; letter-spacing: 0.01em; }
 .act-primary { background: var(--gold); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
 .board-list { border-top: 1px solid var(--line-2); }
@@ -520,8 +529,8 @@ kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; b
 .case-row:hover .case-glyph { border-color: rgba(241, 233, 217, 0.4); }
 .case-row.on .case-glyph { background: var(--archive); border-color: var(--archive); color: var(--ink); }
 .case-name { flex-direction: column; align-items: flex-start; gap: 3px; }
-.case-name b { max-width: 100%; font: 400 18px/1.05 var(--font-serif); }
-.case-name small { max-width: 100%; font-size: 11.5px; }
+.case-name b { max-width: 100%; font: 400 18px/1.05 var(--font-serif); white-space: normal; overflow: visible; text-overflow: clip; }
+.case-name small { max-width: 100%; font-size: 11.5px; white-space: normal; overflow: visible; text-overflow: clip; }
 .case-name small .mono { color: var(--text-2); }
 .case-row.on { background: rgba(229, 255, 85, 0.045); }
 .case-fee { font-size: 13px; }

@@ -787,7 +787,19 @@ function Plot({ d, tod }: { d: District; tod: Tod }) {
 function Marker({ id, selected, locked, live }: { id: Place; selected: boolean; locked: boolean; live: boolean }) {
   const m = PLACES[id];
   const [x, y] = P(...m.at);
-  const w = 36 + m.name.length * 6.7;
+  const w = id === "garage"
+    ? 212
+    : id === "hq"
+      ? 142
+      : id === "archive"
+        ? 116
+        : id === "terminal"
+          ? 116
+          : id === "river"
+            ? 108
+            : id === "safehouse"
+              ? 116
+              : 36 + m.name.length * 6.7;
   const top = y - 32;
   return (
     <g className={`marker ${selected ? "sel" : ""} ${locked ? "locked" : ""} ${id === "garage" ? "closed" : ""}`} data-district={id === "garage" ? undefined : id}>
@@ -796,7 +808,7 @@ function Marker({ id, selected, locked, live }: { id: Place; selected: boolean; 
       <g transform={`translate(${(x - w / 2).toFixed(1)} ${top.toFixed(1)})`}>
         <rect width={w} height={22} rx={2} className="marker-plate" />
         <path d={iconPath(locked ? "lock" : m.icon)} transform="translate(8 3)" className="marker-icon" />
-        <text x={29} y={15} className="marker-text">
+        <text x={29} y={15} textLength={Math.max(48, w - 37)} lengthAdjust="spacingAndGlyphs" className="marker-text">
           {m.name}
         </text>
         {live && <circle cx={w - 1} cy={1} r={3.5} className="marker-live" />}
